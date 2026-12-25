@@ -10,7 +10,7 @@ const { zip, pdf } = require('./documents.js');
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'fippa-read-'));
 test.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-const read = (name, bytes) => { const file = path.join(folder, name); fs.writeFileSync(file, bytes); return readDocument(file); };
+const read = (name, bytes, options) => { const file = path.join(folder, name); fs.writeFileSync(file, bytes); return readDocument(file, options); };
 const refusal = (name, bytes) => read(name, bytes).then(() => 'read', (error) => error.reason);
 const FILLER = '<w:p><w:r><w:t>This sentence is only here so that the document has enough text.</w:t></w:r></w:p>';
 
@@ -51,6 +51,22 @@ test('a PDF gives its text, its author, and how many pages had none', async () =
   assert.match(text, /Quillon Zarnecki wrote this report[\s\S]*The last page/);
   assert.equal(about, 'Marigold Fenwick');
   assert.equal(unread, 1);
+});
+
+test('a thorough look finds what the text of a file leaves out', async () => {
+  const noted = pdf(['A handout about the bridge with enough words on it'], {}, 'Ask Quillon');
+  assert.equal((await read('noted.pdf', noted)).about, '');
+  assert.equal((await read('noted.pdf', noted, { isThorough: true })).about, 'Ask Quillon');
+  const carrying = await read('carrying.pdf', pdf(['A handout about the bridge with enough words on it'], {}, '', { 'eq-1.xml': '<math title="Sky Bird"><!-- Quillon Zarnecki --><mi>x</mi></math>', 'photo.png': '\x89PNG', 'blank.xml': '' }), { isThorough: true });
+  assert.match(carrying.about, /Sky Bird/);
+  assert.match(carrying.about, /Quillon Zarnecki/);
+  assert.equal(carrying.unread, 2, 'a picture and an empty file cannot be read');
+  const word = zip({
+    'word/document.xml': `<w:document><w:body>${FILLER}<w:p><w:ins w:author="Quillon Zarnecki"><w:r><w:t>More.</w:t></w:r></w:ins><wp:docPr id="1" name="Picture 1" descr="Photo of Sky Bird"/></w:p></w:body></w:document>`,
+    'word/_rels/document.xml.rels': '<Relationships><Relationship Id="rId1" Target="file:///C:/Users/fenwim22/list.xlsx"/></Relationships>',
+  });
+  assert.doesNotMatch((await read('n.docx', word)).about, /Quillon|Sky|fenwim22/);
+  assert.match((await read('n.docx', word, { isThorough: true })).about, /Quillon Zarnecki[\s\S]*Sky Bird[\s\S]*fenwim22/);
 });
 
 test('web pages, also when a learning system packs one with its pictures', async () => {

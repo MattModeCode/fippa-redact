@@ -74,6 +74,17 @@ test('a folder with other things in it is not written into, nor one that is bein
   assert.deepEqual(listOf(other), ['mine.txt']);
 });
 
+test('other files get a folder of their own, and the same ones go to the same folder', async () => {
+  const loose = path.join(home, 'loose');
+  fs.mkdirSync(loose);
+  for (const name of ['a.txt', 'b.txt']) fs.writeFileSync(path.join(loose, name), `${name} by Priya Patel`);
+  const run = (name) => redactFiles({ inputs: [path.join(loose, name)], data });
+  const [first, second, again] = [await run('a.txt'), await run('b.txt'), await run('a.txt')];
+  assert.deepEqual([first, second, again].map(({ output }) => path.basename(output)), ['Redacted', 'Redacted 2', 'Redacted']);
+  assert.deepEqual([listOf(first.output), listOf(second.output)], [['a.txt'], ['b.txt']]);
+  await assert.rejects(redactFiles({ inputs: [path.join(loose, 'b.txt')], output: first.output, data }), /already has something in it/);
+});
+
 test('two files whose names become the same both get a copy', async () => {
   const twins = path.join(home, 'twins');
   fs.mkdirSync(twins);

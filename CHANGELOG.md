@@ -1,7 +1,3 @@
-The first release.
-
-- Hides names, student numbers, contact details and other personal information in whole folders of documents at once.
-- Reads PDF, Word, PowerPoint, Excel, OpenDocument, RTF, web pages, CSV, notebooks, source code and plain text.
-- Refuses what it cannot check, never changes an original, and never goes online.
-
-To install it, see the [readme](https://github.com/MattModeCode/fippa-redact#install).
+- Loose files that are redacted at different times each get a folder of their own (`Redacted`, `Redacted 2`), so an earlier set of copies is never replaced by another.
+- `readDocument(file, { isThorough: true })` also gives the words in notes, form fields and attached text files of a PDF, counts attachments that cannot be read, and gives the authors of changes, picture descriptions and linked folders in Office files. Programs can use it to decide whether an original may be shared as it is.
+- The PDF reader is pinned to one version.

@@ -1,6 +1,6 @@
 {
   "name": "fippa-redact",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Hides names, student numbers and other personal details in many documents at once, on your own computer, before you share them with an AI assistant.",
   "license": "MIT",
   "author": "MattModeCode",

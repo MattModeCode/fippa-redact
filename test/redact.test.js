@@ -16,7 +16,7 @@ function hide(text, options = {}) {
 
 test('a student number is hidden however it is written', () => {
   for (const number of ['400123456', '400 123 456', '400-123-456', '#400123456', '400\u200b123\u200b456', '4\u00ad00123456', '４００１２３４５６', '٤٠٠١٢٣٤٥٦', '400\u00a0123\u00a0456', 'lab1_400123456_final', 'Student ID: 001234567', 'student # 123456789']) assert.doesNotMatch(hide(`Number ${number}.`), /\d{3}/, number);
-  for (const harmless of ['A total of 400 123 456 789 atoms', '3.400123456', 'https://avenue.example/content/123456789/view', 'mass 400,123,456 kg', 'E = 1.234567890']) assert.equal(hide(harmless), harmless);
+  for (const harmless of ['A total of 400 123 456 789 atoms', '3.400123456', 'https://avenue.example/content/123456789/view', 'mass 400,123,456 kg', 'at 400 500 600 K', 'E = 1.234567890']) assert.equal(hide(harmless), harmless);
 });
 
 test('other numbers that name a person are hidden', () => {
@@ -60,6 +60,14 @@ test('a class list finds its people however they are written', () => {
   assert.doesNotMatch(only('Elodie Branza met Marigold Fenwick and Marigold Osei'), /Elodie|Branza|Marigold|Fenwick|Osei/);
   assert.equal(only('will power is needed'), 'will power is needed');
   assert.equal(only('MacID: zarneckq, page https://x.example/?who=fenwim22'), 'MacID: [MacID 1], page https://x.example/?who=[MacID 2]');
+});
+
+test("the reader's own details are told apart, also a first name alone", () => {
+  const own = buildPeople(peopleIn(CLASS), 'riversa1');
+  const labelFor = (type, value) => `[${type}: ${type === 'You' ? value : '-'}]`;
+  const read = (text) => redact(text, { people: own, labelFor, lexicon, guess: 'all', ownNumber: '400000001' }).text;
+  assert.equal(read('Alex and Priya met.\nThanks,\nAlex'), '[You: name] and [Person: -] met.\nThanks,\n[You: name]');
+  assert.equal(read('Alex Rivers, 400 000 001, riversa1@mcmaster.ca'), '[You: name], [You: student number], [You: email]');
 });
 
 test('the columns of a table are hidden by their heading, and it keeps its shape', () => {

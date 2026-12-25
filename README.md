@@ -36,7 +36,7 @@ That puts one program, `fippa-redact`, in the current folder. On Windows, downlo
 fippa-redact "My course"
 ```
 
-This writes `My course (redacted)`. Give your assistant that folder, and not the original. You can name several files and folders at once, and choose where the copies go with `-o`.
+This writes `My course (redacted)`. Give your assistant that folder, and not the original. You can name several files and folders at once, and choose where the copies go with `-o`. Running it again on the same files updates their copies.
 
 To see what was hidden, in a terminal window of your own:
 
