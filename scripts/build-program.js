@@ -10,7 +10,8 @@ const esbuild = require('esbuild');
 const root = path.join(__dirname, '..');
 const output = path.resolve(process.argv[2] || (process.platform === 'win32' ? 'fippa-redact.exe' : 'fippa-redact'));
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fippa-build-'));
-const bundle = (entry, name) => esbuild.buildSync({ entryPoints: [path.join(root, entry)], outfile: path.join(scratch, name), bundle: true, platform: 'node', target: 'node24', format: 'cjs', define: { 'import.meta.url': '"file:///"' }, logLevel: 'warning' });
+// The PDF engine only wants some address of its own, and on Windows one without a drive letter is an error.
+const bundle = (entry, name) => esbuild.buildSync({ entryPoints: [path.join(root, entry)], outfile: path.join(scratch, name), bundle: true, platform: 'node', target: 'node24', format: 'cjs', define: { 'import.meta.url': '"file:///C:/fippa-redact.js"' }, logLevel: 'warning' });
 try {
   bundle('bin/fippa-redact.js', 'main.js');
   bundle('lib/worker.js', 'worker.js');
