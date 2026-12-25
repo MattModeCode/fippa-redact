@@ -1,0 +1,39 @@
+{
+  "name": "fippa-redact",
+  "version": "1.0.0",
+  "description": "Hides names, student numbers and other personal details in many documents at once, on your own computer, before you share them with an AI assistant.",
+  "license": "MIT",
+  "author": "MattModeCode",
+  "homepage": "https://github.com/MattModeCode/fippa-redact",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MattModeCode/fippa-redact.git"
+  },
+  "main": "lib/index.js",
+  "bin": {
+    "fippa-redact": "bin/fippa-redact.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "data",
+    "NOTICE.md"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build:names": "node scripts/build-names.js",
+    "build:program": "node scripts/build-program.js"
+  },
+  "dependencies": {
+    "clawpdf": "0.3.6"
+  },
+  "devDependencies": {
+    "@zxcvbn-ts/language-en": "4.1.2",
+    "esbuild": "^0.28.2",
+    "wikidata-person-names": "1.3.0",
+    "word-list": "4.1.0"
+  }
+}

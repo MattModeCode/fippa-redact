@@ -1,0 +1,115 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync, spawnSync } = require('node:child_process');
+const { redactFiles, whatWasHidden, createPool } = require('../lib/index.js');
+const { zip, pdf } = require('./documents.js');
+
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fippa-run-'));
+test.after(() => fs.rmSync(home, { recursive: true, force: true }));
+const data = path.join(home, 'data');
+const course = path.join(home, 'course');
+const write = (name, bytes) => { const file = path.join(course, name); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, bytes); return file; };
+const listOf = (folder) => fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort();
+const hashes = (folder) => listOf(folder).map((name) => name + crypto.createHash('sha256').update(fs.readFileSync(path.join(folder, name))).digest('hex')).join();
+const GONE = /Priya|Patel|Rohan|Gupta|400123456|p@x\.example/i;
+
+write('grades.csv', 'Last Name,First Name,Email,Grade\nPatel,Priya,p@x.example,88\n');
+write('Rohan Gupta/report.pdf', pdf([...Array(120)].map((_, i) => `Page ${i} of a long report by Rohan Gupta, number 400123456`)));
+write('Rohan Gupta/lab.docx', zip({ 'word/document.xml': '<w:p><w:r><w:t>Priya Patel and Rohan Gupta measured the length of the bridge twice.</w:t></w:r></w:p>' }));
+write('Patel_Priya_1.txt', 'one');
+write('Gupta_Rohan_1.txt', 'two');
+write('photo of Priya Patel.png', 'x');
+write('scan.pdf', pdf(['']));
+write('.hidden/secret.txt', 'Priya Patel');
+
+test('every document gets a copy with nothing personal in its text or its name, and the originals stay as they were', async () => {
+  const before = hashes(course);
+  const result = await redactFiles({ inputs: [course], data });
+  assert.equal(hashes(course), before);
+  assert.equal(result.copied, 5);
+  assert.deepEqual(result.refused.map(({ file, reason }) => `${path.basename(file)} ${reason}`).sort(), ['photo of Priya Patel.png type', 'scan.pdf scan']);
+  const names = listOf(result.output);
+  assert.equal(names.length, 5);
+  assert.doesNotMatch(names.join(), GONE);
+  for (const name of names) assert.doesNotMatch(fs.readFileSync(path.join(result.output, name), 'utf8'), GONE, name);
+  const report = names.find((name) => name.endsWith('report.pdf.txt'));
+  assert.match(fs.readFileSync(path.join(result.output, report), 'utf8'), /^Page 0 of [\s\S]*Page 119 of /);
+  // One person has one label everywhere, also in the name of a folder.
+  const label = /^\[Person \d+\]/.exec(report)[0];
+  assert.ok(fs.readFileSync(path.join(result.output, report), 'utf8').includes(`by ${label}, number [Student number 1]`));
+});
+
+test('the record keeps where things were, not what they were, and the originals give them back', async () => {
+  const [record] = fs.readdirSync(data).map((name) => JSON.parse(fs.readFileSync(path.join(data, name), 'utf8')));
+  assert.doesNotMatch(JSON.stringify(record.documents.map(({ found }) => found)), GONE);
+  const shown = await whatWasHidden(`${course} (redacted)`, { data });
+  const values = new Map(shown.flatMap(({ labels }) => labels.map(({ label, value }) => [label, value])));
+  assert.equal(values.get('[Student number 1]'), '400123456');
+  assert.equal(values.get('[Email 1]'), 'p@x.example');
+});
+
+test('a second run gives the same labels and removes copies of files that are gone, and nothing else', async () => {
+  const output = `${course} (redacted)`;
+  const before = hashes(output);
+  await redactFiles({ inputs: [course], data });
+  assert.equal(hashes(output), before);
+  fs.writeFileSync(path.join(output, 'my notes.txt'), 'mine');
+  fs.rmSync(path.join(course, 'Gupta_Rohan_1.txt'));
+  await redactFiles({ inputs: [course], data });
+  assert.equal(listOf(output).length, 5);
+  assert.ok(fs.existsSync(path.join(output, 'my notes.txt')));
+});
+
+test('a folder with other things in it is not written into, nor one that is being checked', async () => {
+  const other = path.join(home, 'other');
+  fs.mkdirSync(other);
+  fs.writeFileSync(path.join(other, 'mine.txt'), 'mine');
+  await assert.rejects(redactFiles({ inputs: [course], output: other, data }), /already has something in it/);
+  assert.deepEqual(listOf(other), ['mine.txt']);
+});
+
+test('two files whose names become the same both get a copy', async () => {
+  const twins = path.join(home, 'twins');
+  fs.mkdirSync(twins);
+  for (const name of ['Priya Patel.txt', 'Patel, Priya.txt']) fs.writeFileSync(path.join(twins, name), 'text');
+  const { output } = await redactFiles({ inputs: [twins], data });
+  assert.equal(listOf(output).length, 2);
+  assert.doesNotMatch(listOf(output).join(), GONE);
+});
+
+test('a document that takes too long is given up on, and the others go on', async () => {
+  const pool = await createPool({ size: 1, timeoutMs: 1 });
+  const slow = write('long.pdf', pdf([...Array(400)].map((_, i) => `Page ${i} has some words on it`)));
+  await assert.rejects(pool.call('read', { file: slow }), /took too long/);
+  await pool.close();
+  const next = await createPool({ size: 1 });
+  assert.match((await next.call('read', { file: slow })).text, /Page 399/);
+  await next.close();
+});
+
+test('the command never prints anything personal unless a person asks in a terminal', () => {
+  const run = (...input) => spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'fippa-redact.js'), ...input], { encoding: 'utf8', env: { ...process.env, FIPPA_REDACT_DATA: data } });
+  const list = path.join(home, 'class.csv');
+  fs.writeFileSync(list, 'Last Name,First Name\nBridge,Stone\n');
+  fs.writeFileSync(path.join(course, 'notes.md'), 'Stone Bridge was late.');
+  const done = run(course, '-n', list);
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /Checked 6 documents[\s\S]*Not copied[\s\S]*2 files/);
+  assert.doesNotMatch(done.stdout + done.stderr, GONE);
+  assert.match(fs.readFileSync(path.join(`${course} (redacted)`, 'notes.md'), 'utf8'), /^\[Student 1\] was late/);
+  const shown = run('show', `${course} (redacted)`);
+  assert.equal(shown.status, 1);
+  assert.doesNotMatch(shown.stdout + shown.stderr, GONE);
+  assert.equal(run('--version').stdout.trim(), require('../package.json').version);
+  assert.match(run(path.join(home, 'nothing')).stderr, /There is no file or folder/);
+  if (process.platform === 'darwin' || process.platform === 'linux') {
+    const seen = execFileSync('python3', ['-c', 'import pty,sys; pty.spawn(sys.argv[1:])', process.execPath, path.join(__dirname, '..', 'bin', 'fippa-redact.js'), 'show', `${course} (redacted)`], { encoding: 'utf8', env: { ...process.env, FIPPA_REDACT_DATA: data } });
+    assert.match(seen, /\[Student 1\]\s+Stone Bridge/);
+  }
+});

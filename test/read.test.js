@@ -1,0 +1,79 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { readDocument, canRead } = require('../lib/index.js');
+const { zip, pdf } = require('./documents.js');
+
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'fippa-read-'));
+test.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+const read = (name, bytes) => { const file = path.join(folder, name); fs.writeFileSync(file, bytes); return readDocument(file); };
+const refusal = (name, bytes) => read(name, bytes).then(() => 'read', (error) => error.reason);
+const FILLER = '<w:p><w:r><w:t>This sentence is only here so that the document has enough text.</w:t></w:r></w:p>';
+
+test('Word: words cut into pieces join up, a table row is one line, and notes and deleted text are found', async () => {
+  const { text, about } = await read('a.docx', zip({
+    'word/document.xml': `<w:document><w:body>${FILLER}<w:p w:rsid="1"><w:r><w:t>Quil</w:t></w:r><w:r><w:t xml:space="preserve">lon </w:t></w:r><w:r><w:t>Zarn&#101;cki</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Bird</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Sky</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:del><w:r><w:delText>Old Name</w:delText></w:r></w:del></w:p></w:body></w:document>`,
+    'word/comments.xml': '<w:comments><w:comment><w:p><w:r><w:t>A comment</w:t></w:r></w:p></w:comment></w:comments>', 'word/footer1.xml': '<w:ftr><w:p><w:r><w:t>A footer</w:t></w:r></w:p></w:ftr>',
+    'docProps/core.xml': '<cp:coreProperties><dc:creator>Marigold Fenwick</dc:creator></cp:coreProperties>',
+  }));
+  assert.match(text, /\nQuillon Zarnecki\n/);
+  assert.match(text, /\nBird\tSky\n/);
+  assert.match(text, /A footer[\s\S]*A comment/);
+  assert.doesNotMatch(text, /Old Name|Marigold/);
+  assert.match(about, /Marigold Fenwick\nOld Name/);
+});
+
+test('PowerPoint: slides in order, with their notes', async () => {
+  const slide = (words) => `<p:sld><a:p><a:r><a:t>${words}</a:t></a:r></a:p></p:sld>`;
+  const { text } = await read('a.pptx', zip({ 'ppt/slides/slide10.xml': slide('The tenth slide of this deck'), 'ppt/slides/slide2.xml': slide('The second slide of this deck'), 'ppt/notesSlides/notesSlide1.xml': slide('A note for the speaker') }));
+  assert.match(text, /second[\s\S]*tenth[\s\S]*speaker/);
+});
+
+test('Excel: one line per row, empty cells kept, and long numbers written out', async () => {
+  const { text } = await read('a.xlsx', zip({
+    'xl/sharedStrings.xml': '<sst><si><t>Student ID</t></si><si><r><t>Last </t></r><r><t>Name</t></r></si><si><t>Zarnecki</t></si></sst>',
+    'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="D1" t="inlineStr"><is><t>Grade out of one hundred</t></is></c></row><row r="2"><c r="A2"><v>4.00123456E8</v></c><c r="B2" t="s"><v>2</v></c><c r="D2"><v>88</v></c></row></sheetData></worksheet>',
+  }));
+  assert.equal(text, 'Student ID\tLast Name\t\tGrade out of one hundred\n400123456\tZarnecki\t\t88');
+});
+
+test('OpenDocument and rich text', async () => {
+  assert.match((await read('a.odt', zip({ 'content.xml': '<office:document-content><office:body><office:text><text:p>Quillon<text:s text:c="2"/>Zarnecki wrote this short report</text:p><table:table><table:table-row><table:table-cell><text:p>Bird</text:p></table:table-cell><table:table-cell><text:p>Sky</text:p></table:table-cell></table:table-row></table:table></office:text></office:body></office:document-content>' }))).text, /Quillon {2}Zarnecki wrote this short report\nBird\tSky/);
+  assert.equal((await read('a.rtf', '{\\rtf1{\\fonttbl{\\f0 Arial;}}{\\*\\generator x;}\\f0 Caf\\\'e9 with \\u201?lodie\\par and {\\b Quillon}}')).text, 'Café with Élodie\nand Quillon');
+});
+
+test('a PDF gives its text, its author, and how many pages had none', async () => {
+  const { text, about, unread } = await read('a.pdf', pdf(['Quillon Zarnecki wrote this report about the bridge', '', 'The last page of it'], { Author: 'Marigold Fenwick' }));
+  assert.match(text, /Quillon Zarnecki wrote this report[\s\S]*The last page/);
+  assert.equal(about, 'Marigold Fenwick');
+  assert.equal(unread, 1);
+});
+
+test('web pages, also when a learning system packs one with its pictures', async () => {
+  const html = '<html><head><title>x</title></head><body><!-- Sky Bird --><p title="Sky Bird">Quillon&nbsp;<b>Zar</b>necki</p><script>"Sky Bird"</script></body></html>';
+  assert.equal((await read('a.html', html)).text, 'Quillon Zarnecki');
+  const packed = await read('b.html', zip({ 'index.html': html, 'photo.png': 'x', 'list.docx': 'x' }));
+  assert.equal(packed.text, 'Quillon Zarnecki');
+  assert.equal(packed.unread, 1);
+});
+
+test('text saved by Excel or an old program is read in its own encoding', async () => {
+  assert.equal((await read('a.txt', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('Élodie Brânză', 'utf16le')]))).text, 'Élodie Brânză');
+  assert.equal((await read('b.csv', Buffer.from('Andr\xe9 Lef\xe8vre', 'latin1'))).text, 'André Lefèvre');
+});
+
+test('what cannot be read with certainty is refused', async () => {
+  assert.equal(await refusal('a.png', 'x'), 'type');
+  assert.equal(await refusal('a.zip', zip({ 'names.txt': 'Quillon' })), 'type');
+  assert.equal(await refusal('a.doc', 'x'), 'type');
+  assert.equal(await refusal('a.txt', Buffer.from('Q\0u\0i\0l\0')), 'broken');
+  assert.equal(await refusal('scan.pdf', pdf([''])), 'scan');
+  assert.equal(await refusal('bad.pdf', 'not a pdf'), 'broken');
+  assert.equal(await refusal('bad.docx', 'not a zip'), 'broken');
+  assert.equal(await refusal('locked.docx', Buffer.from('d0cf11e0a1b11ae1', 'hex')), 'locked');
+  assert.equal(canRead('x.PDF'), true);
+});

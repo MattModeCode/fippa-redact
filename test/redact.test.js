@@ -1,0 +1,101 @@
+'use strict';
+
+// Everyone here is invented.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { redact, buildPeople, loadNames, peopleIn } = require('../lib/index.js');
+
+const lexicon = loadNames();
+const CLASS = 'Last Name,First Name,Email,Username\nZarnecki,Quillon,zarneckq@mcmaster.ca,zarneckq\nFenwick-Osei,Marigold,fenwim22@mcmaster.ca,fenwim22\nBrânză,Élodie,branzae@mcmaster.ca,branzae\nPower,Will,powerw@mcmaster.ca,powerw\nRivers,Alex,riversa1@mcmaster.ca,riversa1';
+const listed = buildPeople(peopleIn(CLASS));
+function hide(text, options = {}) {
+  const labels = new Map();
+  const labelFor = (type, value) => { const key = `${type}:${value.toLowerCase()}`; if (!labels.has(key)) labels.set(key, `[${type} ${[...labels.keys()].filter((one) => one.startsWith(`${type}:`)).length + 1}]`); return labels.get(key); };
+  return redact(text, { labelFor, lexicon, guess: 'all', allMail: true, ...options }).text;
+}
+
+test('a student number is hidden however it is written', () => {
+  for (const number of ['400123456', '400 123 456', '400-123-456', '#400123456', '400\u200b123\u200b456', '4\u00ad00123456', '４００１２３４５６', '٤٠٠١٢٣٤٥٦', '400\u00a0123\u00a0456', 'lab1_400123456_final', 'Student ID: 001234567', 'student # 123456789']) assert.doesNotMatch(hide(`Number ${number}.`), /\d{3}/, number);
+  for (const harmless of ['A total of 400 123 456 789 atoms', '3.400123456', 'https://avenue.example/content/123456789/view', 'mass 400,123,456 kg', 'E = 1.234567890']) assert.equal(hide(harmless), harmless);
+});
+
+test('other numbers that name a person are hidden', () => {
+  assert.equal(hide('SIN 046 454 286'), 'SIN [ID number 1]');
+  assert.equal(hide('My number is 046-454-286'), 'My number is [ID number 1]');
+  assert.equal(hide('Health card 1234 567 890 AB'), 'Health card [ID number 1]');
+  assert.equal(hide('Card 4111 1111 1111 1111 or 4111111111111111'), 'Card [ID number 1] or [ID number 2]');
+  assert.doesNotMatch(hide('Passport no. AB123456, licence plate ABCD 123'), /123/);
+  assert.equal(hide('Call (905) 555-0199, +44 20 7946 0958 or 905.555.0199'), 'Call [Phone 1], [Phone 2] or [Phone 1]');
+  assert.equal(hide('Call 1-800-555-0199 or 905-525-9140 x 24000'), 'Call 1-800-555-0199 or 905-525-9140 x 24000');
+});
+
+test('contact details, birth dates, passwords and profiles are hidden', () => {
+  assert.equal(hide('Write to q.zarnecki+lab@school.example, q.zarnecki (at) school.example or info@school.example'), 'Write to [Email 1], [Email 2] or info@school.example');
+  assert.equal(hide('Date of birth: March 3, 2004'), 'Date of birth: [Birth date 1]');
+  assert.doesNotMatch(hide('She lives at 12 Oak Hill Street, Hamilton, ON L8P 1A1.'), /Oak|L8P/);
+  assert.equal(hide('Password: hunter22'), 'Password: [Password 1]');
+  assert.equal(hide('See linkedin.com/in/quillon-z'), 'See [Profile link 1]');
+});
+
+test('names nobody listed are found by the words themselves', () => {
+  for (const [text, gone] of [
+    ['The report was written with Priya Thirunavukkarasu in the lab.', /Priya|Thiru/], ['Xiaoming Li and John Smith measured it.', /Xiaoming|Li\b|John|Smith/],
+    ['Submitted by: Chukwuemeka Obi', /Chukwu|Obi/], ['Patel, Rohan\nNguyen, Thi Minh', /Patel|Rohan|Nguyen|Minh/], ['Dear Siobhan,\nthe file is attached.\nThanks,\nMarigold', /Siobhan|Marigold/],
+    ['Lab 2\nOluwaseun Adeyemi\nMarch 3', /Olu|Ade/], ['Jean-Luc van der Berg arrived.', /Jean|Luc|Berg/], ['PATEL ROHAN', /PATEL|ROHAN/], ['JohnSmith_Lab1.pdf', /John|Smith/], ["Siobhán O'Connor's work", /Siobh|Connor/],
+  ]) assert.doesNotMatch(hide(text), gone, text);
+  assert.equal(hide('Priya Patel wrote it. Patel said so, and Priya agreed.'), '[Person 1] wrote it. [Person 1] said so, and [Person 1] agreed.');
+});
+
+test('ordinary text and the names of methods, places and products stay', () => {
+  for (const text of [
+    'The Navier-Stokes equations and the Runge-Kutta method are used in Heat Transfer.', 'Isaac Newton and Marie Curie', 'McMaster University, Hamilton, Ontario', 'Chemical Engineering Department, Final Grade Breakdown',
+    'Will power is needed. Mark the page in May.', 'Install Arduino and Python on Windows.', 'JsonParser extends DomException in Java', 'Monday March 3, Tutorial T04, Room 137', 'Young\'s modulus of Stainless Steel',
+  ]) assert.equal(hide(text), text);
+  assert.equal(hide('Priya Patel and the Fluke Meter', { keepWords: new Set(['priya']) }).includes('Priya'), true);
+});
+
+test('a class list finds its people however they are written', () => {
+  const only = (text) => hide(text, { people: listed, guess: '' });
+  for (const text of ['Quillon Zarnecki', 'Zarnecki, Quillon', 'QUILLON ZARNECKI', 'Quillon\nZarnecki', 'QuillonZarnecki', `Zarnecki${' '.repeat(20)}Quillon`, 'Quillon (Q) Zarnecki', 'Quillon James Zarnecki', 'Zarnecki_Quillon', 'Quillon\u200b Zarnecki']) assert.doesNotMatch(only(text), /Quillon|Zarnecki/i, text);
+  assert.doesNotMatch(only('Elodie Branza met Marigold Fenwick and Marigold Osei'), /Elodie|Branza|Marigold|Fenwick|Osei/);
+  assert.equal(only('will power is needed'), 'will power is needed');
+  assert.equal(only('MacID: zarneckq, page https://x.example/?who=fenwim22'), 'MacID: [MacID 1], page https://x.example/?who=[MacID 2]');
+});
+
+test('the columns of a table are hidden by their heading, and it keeps its shape', () => {
+  assert.equal(hide('Last Name,First Name,Email,Student ID,Grade\nBird,Sky,sky@x.example,77,88\n"Stone, Jr",River,,78,91'), 'Last Name,First Name,Email,Student ID,Grade\n[Person 1],[Person 1],[Email 1],[Student number 1],88\n"[Person 2]",[Person 2],,[Student number 2],91');
+  assert.equal(hide('Student | Gender | Mark\n--- | --- | ---\nSky Bird | F | 70'), 'Student | Gender | Mark\n--- | --- | ---\n[Person 1] | [Private detail 1] | 70');
+  assert.equal(hide('Name,Price,Stock\nBolt,2,10\nWasher,1,12'), 'Name,Price,Stock\nBolt,2,10\nWasher,1,12');
+  assert.equal(hide('Last Name\tFirst Name\tGrade\nZarnecki\tQuillon\t80', { people: listed }), 'Last Name\tFirst Name\tGrade\n[Student 1]\t[Student 1]\t80');
+});
+
+test('a table of people without headings hides the ones nobody listed', () => {
+  const rows = ['Quillon Zarnecki', 'Marigold Fenwick-Osei', 'Will Power', 'Élodie Brânză', 'Alex Rivers'].map((name, i) => `${name}  T0${i} ${i + 10} 9:30 Gym`);
+  const out = hide([...rows, 'Stone Bridge Field  T07 88 9:30 Gym', 'Bring a pencil.'].join('\n'), { people: listed, guess: '' });
+  assert.match(out, /\n\[Person 1\]  T07 88 9:30 Gym\nBring a pencil\.$/);
+  const known = ['Priya Patel', 'Rohan Gupta', 'Xiaoming Li', 'Siobhan Murphy', 'Oluwaseun Adeyemi', 'Stone Bridge'].map((name, i) => `${name} T0${i} 1${i} 9:30 Gym`).join('\n');
+  assert.doesNotMatch(hide(known, { guess: 'tables' }), /Stone|Priya/);
+  assert.equal(hide('Priya Patel wrote it.', { guess: 'tables' }), 'Priya Patel wrote it.');
+});
+
+test('usernames in a column beside the names are hidden, words in a sentence are not', () => {
+  const rows = [['Priya Patel', 'patelp12'], ['Rohan Gupta', 'guptar'], ['Xiaoming Li', 'lix44'], ['Siobhan Murphy', 'murphs9'], ['Oluwaseun Adeyemi', 'adeyemo'], ['Joy Stone', 'stone']];
+  assert.doesNotMatch(hide(rows.map(([name, user], i) => `${name} ${user} C0${i}`).join('\n')), /[a-z]{3,}\d* C0/);
+  assert.match(hide('Priya Patel wrote 3 pages, Rohan Gupta read 2.'), /wrote 3 pages.*read 2/);
+});
+
+test('encoded data is left out and labels are not redacted twice', () => {
+  assert.equal(hide(`![x](data:image/png;base64,${'iVBORw0KGgo'.repeat(60)}==)`), '![x]([encoded data left out])');
+  const once = hide('Priya Patel, 400123456, p@x.example');
+  assert.equal(hide(once), once);
+});
+
+test('data from other programs is hidden by field', () => {
+  assert.equal(hide('{"first_name":"Sky","last_name":"Bird","student_id":77,"email":"s@x.example","title":"Lab 1"}'), '{"first_name":"[Person 1]","last_name":"[Person 2]","student_id":77,"email":"[Email 1]","title":"Lab 1"}');
+});
+
+test('a long text without spaces does not slow the rules down', () => {
+  const started = performance.now();
+  for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
+  assert.ok(performance.now() - started < 8000, `${performance.now() - started} ms`);
+});
