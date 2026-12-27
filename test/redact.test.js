@@ -62,6 +62,20 @@ test('a class list finds its people however they are written', () => {
   assert.equal(only('MacID: zarneckq, page https://x.example/?who=fenwim22'), 'MacID: [MacID 1], page https://x.example/?who=[MacID 2]');
 });
 
+test('the first name of someone on the class list is hidden alone, unless it is an everyday word', () => {
+  const only = (text, options) => hide(text, { people: listed, guess: '', ...options });
+  assert.equal(only("I asked Quillon about it. Quillon's part and Elodie's are late."), "I asked [Person 1] about it. [Person 1]'s part and [Person 2]'s are late.");
+  assert.equal(only('Team 4: Quillon, Élodie and QUILLON\nlab2_Quillon_final.pdf'), 'Team 4: [Person 1], [Person 2] and [Person 1]\nlab2_[Person 1]_final.pdf');
+  for (const text of ['Ask Will. Marigold is a flower.', 'a quillon of a sword', 'The Quillon method and Quillon expansions', 'Quillon Newton wrote the textbook, and Quillon J. Newton signed it.']) assert.equal(only(text), text);
+  assert.equal(only('Quillon', { keepWords: new Set(['quillon']) }), 'Quillon');
+  assert.equal(only('Quillon', { firstNames: false }), 'Quillon');
+  // The dictionary has these too, but nobody reads them as words.
+  const cohort = buildPeople(peopleIn('William Stone\nEmma Stone\nAmir Stone\nJohn Stone\nGrace Stone\nMark Stone'));
+  assert.equal(only('William, Emma, Amir, John, Grace and Mark', { people: cohort }), '[Person 1], [Person 2], [Person 3], [Person 4], Grace and Mark');
+  const taught = buildPeople([{ id: '1', first: 'Quillon', last: 'Zarnecki', display: '', user: '', course: '7', role: 'Instructor' }, { id: '2', first: 'Elodie', last: 'Branza', display: '', user: '', course: '7', role: 'Student' }]);
+  assert.equal(only('Ask Quillon or Elodie', { people: taught, course: '7' }), 'Ask Quillon or [Person 1]');
+});
+
 test("the reader's own details are told apart, also a first name alone", () => {
   const own = buildPeople(peopleIn(CLASS), 'riversa1');
   const labelFor = (type, value) => `[${type}: ${type === 'You' ? value : '-'}]`;

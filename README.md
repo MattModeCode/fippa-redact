@@ -52,7 +52,7 @@ It looks the details up in your originals. Only their positions are kept, in you
 fippa-redact "My course" --names classlist.csv
 ```
 
-A CSV or Excel file with headings such as `Last Name, First Name, Email`, or a text file with one name per line. In a test with about 1,300 names from many cultures, nine in ten were found in running text without a list, and all but one with it. If a word is wrongly taken for a name, put it in a file and pass it with `--keep`.
+A CSV or Excel file with headings such as `Last Name, First Name, Email`, or a text file with one name per line. In a test with about 1,300 names from many cultures, nine in ten were found in running text without a list, and all but one with it. With a list, a first name on its own is hidden too, unless it is an everyday word, such as Will, Mark or Grace. If a word is wrongly taken for a name, put it in a file and pass it with `--keep`.
 
 ## What it hides
 
@@ -77,7 +77,7 @@ PDF, Word, PowerPoint, Excel, OpenDocument, RTF, web pages, CSV, Markdown, plain
 ## Limits
 
 - No set of rules finds everything. Look through the copies before you share something sensitive.
-- A first name that is also an English word, with no last name near it, can stay. So can details that identify someone without naming them, such as "the only exchange student in the lab".
+- A first name with no last name near it can stay: more than half of them without a class list, and with one those that are everyday words. So can details that identify someone without naming them, such as "the only exchange student in the lab".
 - An assistant that can open any folder on your computer can still open the originals. Give it access to the redacted folder only.
 - This is a tool, not legal advice, and is not endorsed by any university or by the Province of Ontario.
 
