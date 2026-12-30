@@ -1,26 +1,40 @@
-# FIPPA Redact
+<div align="center">
+  <h1>FIPPA Redact</h1>
+  <p>An offline command-line tool for redacting personal information from files and folders.</p>
+  <p>
+    <a href="https://github.com/MattModeCode/fippa-redact/actions/workflows/test.yml"><img alt="Build and test status" src="https://github.com/MattModeCode/fippa-redact/actions/workflows/test.yml/badge.svg?branch=main"></a>
+    <a href="https://github.com/MattModeCode/fippa-redact/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/MattModeCode/fippa-redact"></a>
+    <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+  </p>
+  <p>
+    <a href="#install">Install</a> ·
+    <a href="#usage">Usage</a> ·
+    <a href="#supported-formats">Formats</a> ·
+    <a href="#limits">Limits</a> ·
+    <a href="#nodejs-api">Node.js</a>
+  </p>
+</div>
 
-Hides names, student numbers and other personal details in whole folders of documents, on your own computer, before you share them with ChatGPT, Claude or any other AI assistant.
-
-- **Nothing leaves your computer.** Fixed rules and word lists decide. There is no AI in it and it never goes online.
-- **Fast.** A folder of 3,400 PDFs, slides, Word files and notes takes about 5 seconds on a recent laptop.
-- **Your originals are never changed.** You get a second folder of text copies to share.
-- **You can see what was hidden**, and an assistant that runs commands for you cannot ask for it by accident.
-
+```diff
+- Priya Patel (400 123 456) wrote to rohan@example.com
++ [Person 1] ([Student number 1]) wrote to [Email 1]
 ```
-Priya Patel (400 123 456) wrote to rohan@example.com
-[Person 1] ([Student number 1]) wrote to [Email 1]
-```
 
-The same person gets the same label in every document, so the text still makes sense.
+FIPPA Redact writes plain-text copies to a separate folder and leaves the originals untouched. The tool uses no AI or network service. Local rules and word lists assign consistent labels across documents so you can follow the same person through a conversation.
+
+> [!IMPORTANT]
+> Review the copies before sharing them. Names and identifying context can slip through. Give assistants access only to the redacted folder.
 
 ## Install
 
-With [Node.js](https://nodejs.org) 22.14 or newer:
+With [Node.js](https://nodejs.org) 22.14 or later, install the CLI globally.
 
 ```bash
 npm install -g https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact.tgz
 ```
+
+<details>
+<summary>Standalone downloads for macOS, Linux and Windows</summary>
 
 Without Node.js, on a Mac with an Apple chip (use `mac-x64` for an Intel Mac, `linux-x64` or `linux-arm64` for Linux):
 
@@ -30,35 +44,34 @@ curl -fsSL https://github.com/MattModeCode/fippa-redact/releases/latest/download
 
 That puts one program, `fippa-redact`, in the current folder. On Windows, download `fippa-redact-win-x64.zip` from the [latest release](https://github.com/MattModeCode/fippa-redact/releases/latest) and unpack it.
 
-## Use
+On macOS and Linux, use `./fippa-redact` from the extracted directory. On Windows, run `.\fippa-redact.exe` in PowerShell.
 
-```bash
+</details>
+
+## Usage
+
+```sh
 fippa-redact "My course"
 ```
 
-This writes `My course (redacted)`. Give your assistant that folder, and not the original. You can name several files and folders at once, and choose where the copies go with `-o`. Running it again on the same files updates their copies.
+Open `My course (redacted)` to review the text copies. Running the command again updates them. Pass multiple files or folders together and use `-o` to choose an output directory.
 
-To see what was hidden, in a terminal window of your own:
-
-```bash
-fippa-redact show "My course (redacted)"
+```sh
+fippa-redact "My course" --names classlist.csv -o "For review"
+fippa-redact show "For review"
 ```
 
-It looks the details up in your originals. Only their positions are kept, in your user folder, never the details.
+`show` requires an interactive terminal for both input and output. It refuses redirected input or output. Only positions are stored in your user folder. The command reads the hidden values from the originals when you ask to see them.
 
-### Give it a class list if you have one
+### Class lists
 
-```bash
-fippa-redact "My course" --names classlist.csv
-```
-
-A CSV or Excel file with headings such as `Last Name, First Name, Email`, or a text file with one name per line. In a test with about 1,300 names from many cultures, nine in ten were found in running text without a list, and all but one with it. With a list, a first name on its own is hidden too, unless it is an everyday word, such as Will, Mark or Grace. If a word is wrongly taken for a name, put it in a file and pass it with `--keep`.
+Supply a CSV or Excel file with headings such as `Last Name, First Name, Email`, or a text file with one name per line. In a test with about 1,300 names, the rules found roughly nine in ten without a list and all but one with a list. A list also catches first names used alone. Everyday words such as Will, Mark and Grace can still pass through. To preserve a word that gets flagged incorrectly, put it in a file and pass that file with `--keep`.
 
 ## What it hides
 
 Based on the definition of personal information in Ontario's *Freedom of Information and Protection of Privacy Act* (FIPPA):
 
-| | |
+| Category | Examples |
 | --- | --- |
 | People | full names in any order, then their first or last name alone; names in file and folder names |
 | Numbers | student and employee numbers, SIN, health card, passport, licence, bank and credit card numbers |
@@ -68,7 +81,7 @@ Based on the definition of personal information in Ontario's *Freedom of Informa
 
 Grades, dates and the text itself stay. So do the names of places, methods and historical people.
 
-## What it reads
+## Supported formats
 
 PDF, Word, PowerPoint, Excel, OpenDocument, RTF, web pages, CSV, Markdown, plain text, notebooks and source code.
 
@@ -81,15 +94,29 @@ PDF, Word, PowerPoint, Excel, OpenDocument, RTF, web pages, CSV, Markdown, plain
 - An assistant that can open any folder on your computer can still open the originals. Give it access to the redacted folder only.
 - This is a tool, not legal advice, and is not endorsed by any university or by the Province of Ontario.
 
-## Use it in a program
+## Node.js API
+
+Install the package locally in your project.
+
+```sh
+npm install https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact.tgz
+```
+
+In a CommonJS script, pass the input paths and output directory to `redactFiles`.
 
 ```js
-const { redactFiles, redact, buildPeople, loadNames } = require('fippa-redact');
-await redactFiles({ inputs: ['My course'], output: 'to share' });
+const { redactFiles } = require('fippa-redact');
+
+redactFiles({ inputs: ['My course'], output: 'For review' }).catch(() => {
+  console.error('Redaction failed.');
+  process.exitCode = 1;
+});
 ```
+
+See the [module exports](lib/index.js) for lower-level functions including `redact`, `buildPeople` and `loadNames`.
 
 [Avenue Sync](https://github.com/MattModeCode/avenue-sync) uses it to keep classmates' details away from assistants that read McMaster's Avenue to Learn.
 
 ## Licence
 
-MIT. See [NOTICE.md](NOTICE.md) for the word lists and the PDF reader.
+[MIT](LICENSE). See [NOTICE.md](NOTICE.md) for the word lists and the PDF reader.
