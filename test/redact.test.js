@@ -222,6 +222,10 @@ test('an address is hidden without its postal code, and the one of the universit
   for (const text of ['1280 Main Street West, Hamilton, ON L8S 4L8', 'a 4 lane road and 20 Newton metres', 'born in Hamilton', 'Step 3 Drive the motor']) assert.equal(hide(text), text);
 });
 
+test('usernames of other universities are hidden beside their label', () => {
+  assert.equal(hide('UTORid: pppatel1, WatIAM p2patel, NetID ppat12'), 'UTORid: [MacID 1], WatIAM [MacID 2], NetID [MacID 3]');
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
