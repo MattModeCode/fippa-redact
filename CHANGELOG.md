@@ -9,3 +9,4 @@
 - Copies are Markdown by default, with headings, lists and tables. `--format text` gives plain text as before. Files that are text already keep their type.
 - `--format same` gives Word, PowerPoint and Excel files back in their own type. Pictures, charts, comments, tracked changes, links and authors are left out. PDF and other types become Markdown there.
 - People listed on lines of their own get a label each. Before, two or three of them shared one.
+- An email address or username such as `priya@...` no longer makes the name Priya look like an ordinary word, which left it in the copy.
