@@ -14,3 +14,4 @@
 - A full name written without capitals (`priya patel`) is hidden. A last name with an initial (`P. Patel`) is listed for review, because it may be the author of a book.
 - Names in Cyrillic, Greek and Chinese are found, also from a class list. A few words in another script, such as Arabic, are listed for review.
 - A name cut in two by an unusual line end, or by spaces around one, is hidden whole.
+- Email addresses written as `priya dot patel at mail dot example`, social media usernames and bare GitHub profiles are hidden. Package versions such as `lodash@4.17.21` are no longer taken for email addresses.
