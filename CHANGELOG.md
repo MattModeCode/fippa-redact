@@ -1,1 +1,2 @@
 - Names after a line break inside a JSON file, a notebook or source code (`\nPriya Patel`) are hidden, and so are names with letters written as `\u00e9`. An email address there no longer leaves the file broken.
+- A private cell or field, such as medical notes or an address, is hidden whole when part of it is a phone number or an email address. Before, the rest of it stayed.
