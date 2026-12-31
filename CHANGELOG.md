@@ -16,3 +16,4 @@
 - A name cut in two by an unusual line end, or by spaces around one, is hidden whole.
 - Email addresses written as `priya dot patel at mail dot example`, social media usernames and bare GitHub profiles are hidden. Package versions such as `lodash@4.17.21` are no longer taken for email addresses.
 - Phone numbers written as `905 555 0199` or `9055550199` are hidden without the word "phone" beside them, and student numbers written as `400.123.456` or `400 12 3456` too.
+- A street address is hidden without its postal code, and so are a postal code or P.O. box on its own and a birthday without a year. McMaster's own address is no longer taken for a name.
