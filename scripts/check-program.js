@@ -19,7 +19,7 @@ try {
   fs.writeFileSync(path.join(folder, 'c.docx'), zip({ 'word/document.xml': '<w:p><w:r><w:t>Priya Patel measured the bridge twice in the lab.</w:t></w:r></w:p>' }));
   const said = run(folder);
   assert.match(said, /Checked 3 documents/);
-  const copies = ['a.txt', 'b.pdf.txt', 'c.docx.txt'].map((name) => fs.readFileSync(path.join(`${folder} (redacted)`, name), 'utf8'));
+  const copies = ['a.txt', 'b.pdf.md', 'c.docx.md'].map((name) => fs.readFileSync(path.join(`${folder} (redacted)`, name), 'utf8'));
   assert.deepEqual(copies, ['[Person 1], [Student number 1], called [Person 2].', '[Person 2] wrote this report about the bridge in March', '[Person 1] measured the bridge twice in the lab.']);
   console.log(`${run('--version').trim()} works`);
 } finally { fs.rmSync(home, { recursive: true, force: true }); }

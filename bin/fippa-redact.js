@@ -18,6 +18,7 @@ const HELP = `Hides names, student numbers and other personal details in documen
 
 Options
   -o, --output <folder>   where the copies go (default: beside the original, as "<folder> (redacted)")
+  -f, --format <type>     markdown (default), which keeps headings, lists and tables, or text
   -n, --names <file>      people to look for: a class list as CSV or Excel, or a text file with one name per line
   -k, --keep <file>       words that are never a name here, one per line
   -t, --tier <1, 2 or 3>  how much to hide (default: 2, which includes tier 1)
@@ -62,7 +63,7 @@ async function textOf(file) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { output: { type: 'string', short: 'o' }, names: { type: 'string', short: 'n' }, keep: { type: 'string', short: 'k' }, tier: { type: 'string', short: 't' }, hide: { type: 'string' }, leave: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' } },
+    options: { output: { type: 'string', short: 'o' }, format: { type: 'string', short: 'f' }, names: { type: 'string', short: 'n' }, keep: { type: 'string', short: 'k' }, tier: { type: 'string', short: 't' }, hide: { type: 'string' }, leave: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' } },
   });
   if (values.version) return version;
   if (values.help || !positionals.length) return HELP;
@@ -83,7 +84,7 @@ async function main() {
   const keepWords = values.keep ? (fs.readFileSync(values.keep, 'utf8').match(/[\p{L}\p{M}'’]+/gu) || []) : [];
   let shown = 0;
   const onProgress = process.stderr.isTTY ? (done, total) => { if (total > 500 && Date.now() - shown > 100) { shown = Date.now(); process.stderr.write(`\r${done} of ${total}`); } } : undefined;
-  const result = await redactFiles({ inputs: positionals, output: values.output || defaultOutput(positionals), rows, keepWords, categories, onProgress });
+  const result = await redactFiles({ inputs: positionals, output: values.output || defaultOutput(positionals), rows, keepWords, categories, format: values.format ?? 'markdown', onProgress });
   if (shown) process.stderr.write('\r\x1b[K');
   return summary(result);
 }
