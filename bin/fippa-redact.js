@@ -38,7 +38,7 @@ The originals are never changed. A file that cannot be checked, such as a pictur
 const count = (number, one, many = `${one}s`) => `${number.toLocaleString('en-CA')} ${number === 1 ? one : many}`;
 const KINDS = { Student: 'person', Person: 'person', 'Student number': 'student number', Username: 'username', Email: 'email address', Phone: 'phone number', 'ID number': 'ID number', 'Birth date': 'birth date', Address: 'address', Password: 'password', 'Private detail': 'other private detail', 'Profile link': 'profile link', Grade: 'grade', Group: 'group' };
 const plural = (word) => (word === 'person' ? 'people' : /s$/.test(word) ? `${word}es` : `${word}s`);
-const WHY = { type: 'type not read', scan: 'no text, probably a scan', locked: 'needs a password', large: 'too large', broken: 'damaged, or not what the name says' };
+const WHY = { type: 'type not read', scan: 'no text, probably a scan', locked: 'needs a password', large: 'too large', broken: 'damaged, or not what the name says', closed: 'no permission to open it', gone: 'moved or deleted during the run' };
 
 function summary({ output, copied, unsure, converted, refused, hidden, ms }) {
   const total = {};
@@ -85,6 +85,7 @@ async function main() {
   const categories = categoriesFor({ tier: values.tier ?? 2, hide: listed(values.hide), leave: listed(values.leave) });
   const missing = positionals.find((input) => !fs.existsSync(input));
   if (missing) throw new Error(`There is no file or folder called ${missing}.`);
+  for (const option of ['names', 'keep']) if (values[option] && !fs.existsSync(values[option])) throw new Error(`The file given with --${option} does not exist.`);
   const rows = values.names ? peopleIn(await textOf(values.names)) : [];
   if (values.names && !rows.length) throw new Error(`No names were found in ${values.names}. Use one name per line, or a CSV file with a heading such as "Last Name,First Name,Email".`);
   const keepWords = values.keep ? (fs.readFileSync(values.keep, 'utf8').match(/[\p{L}\p{M}'’]+/gu) || []) : [];
@@ -95,4 +96,8 @@ async function main() {
   return summary(result);
 }
 
-main().then((text) => console.log(text), (error) => { console.error(error.code?.startsWith('ERR_PARSE_ARGS') ? `${error.message}\n\n${HELP}` : error.message); process.exitCode = 1; });
+main().then((text) => console.log(text), (error) => {
+  // The system's own messages end with a path, which can hold a name.
+  const message = /^E[A-Z]+: /.test(error.message) ? `A file or folder could not be used (${error.message.replace(/, \w+(?: '[\s\S]*)?$/, '')}).` : error.message;
+  console.error(error.code?.startsWith('ERR_PARSE_ARGS') ? `${message}\n\n${HELP}` : message);
+  process.exitCode = 1; });

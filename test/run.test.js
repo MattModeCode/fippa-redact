@@ -117,6 +117,30 @@ test('Markdown copies hide the same things, and text files keep their type', asy
   await assert.rejects(redactFiles({ inputs: [folder], data, format: 'pdf' }), /no format called "pdf"/);
 });
 
+test('a file or folder that cannot be opened, or has a very long name, does not stop the others', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
+  const input = path.join(home, 'odd');
+  fs.mkdirSync(path.join(input, 'Priya Patel'), { recursive: true });
+  fs.writeFileSync(path.join(input, 'fine.txt'), 'Priya Patel');
+  fs.writeFileSync(path.join(input, 'shut.txt'), 'Priya Patel');
+  fs.writeFileSync(path.join(input, `${'y'.repeat(250)}.rtf`), '{\\rtf1 Priya Patel}');
+  fs.chmodSync(path.join(input, 'shut.txt'), 0);
+  fs.chmodSync(path.join(input, 'Priya Patel'), 0);
+  const command = path.join(__dirname, '..', 'bin', 'fippa-redact.js');
+  const run = (...args) => { const { stdout, stderr } = spawnSync(process.execPath, [command, ...args], { encoding: 'utf8', env: { ...process.env, FIPPA_REDACT_DATA: data } }); return stdout + stderr; };
+  try {
+    const said = run(input);
+    assert.match(said, /Checked 2 documents[\s\S]*2 files[\s\S]*no permission to open it/);
+    assert.doesNotMatch(said, GONE);
+    assert.deepEqual(listOf(`${input} (redacted)`).map((name) => name.length), [8, 240]);
+    // An error of the system names the path it is about.
+    const file = path.join(home, 'Priya Patel.txt');
+    fs.writeFileSync(file, 'x');
+    const failed = run(input, '-o', file);
+    assert.match(failed, /ENOTDIR|EEXIST/);
+    assert.doesNotMatch(failed, GONE);
+  } finally { fs.chmodSync(path.join(input, 'Priya Patel'), 0o755); }
+});
+
 test('a folder with other things in it is not written into, nor one that is being checked', async () => {
   const other = path.join(home, 'other');
   fs.mkdirSync(other);
