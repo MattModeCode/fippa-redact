@@ -226,6 +226,11 @@ test('usernames of other universities are hidden beside their label', () => {
   assert.equal(hide('UTORid: pppatel1, WatIAM p2patel, NetID ppat12'), 'UTORid: [MacID 1], WatIAM [MacID 2], NetID [MacID 3]');
 });
 
+test('the initial after a first name goes with it', () => {
+  assert.equal(hide('Priya P. was late, and so was Rohan G.'), '[Person 1] was late, and so was [Person 2]');
+  assert.equal(hide('Priya Patel A. came with Priya.'), '[Person 1] A. came with [Person 1].');
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
