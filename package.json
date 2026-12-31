@@ -28,7 +28,8 @@
     "build:program": "node scripts/build-program.js"
   },
   "dependencies": {
-    "clawpdf": "0.3.6"
+    "clawpdf": "0.3.6",
+    "saxes": "6.0.0"
   },
   "devDependencies": {
     "@zxcvbn-ts/language-en": "4.1.2",

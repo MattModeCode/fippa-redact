@@ -107,8 +107,8 @@ test('a tier and single switches decide what is hidden', () => {
   assert.equal(hide('Allergies: peanuts, call Priya Patel', first), 'Allergies: peanuts, call [Person 1]');
   assert.equal(hide('Priya Patel, 905-555-0199, 400123456', { categories: categoriesFor({ leave: ['names', 'phones'] }) }), 'Priya Patel, 905-555-0199, [Student number 1]');
   assert.equal(hide('Priya Patel wrote it with Siobhan. Priya left.', { categories: categoriesFor({ leave: ['first-names'] }) }), '[Person 1] wrote it with Siobhan. Priya left.');
-  assert.throws(() => categoriesFor({ tier: 4 }), /no tier 4/);
-  assert.throws(() => categoriesFor({ hide: ['name'] }), /nothing called "name"/);
+  assert.throws(() => categoriesFor({ tier: 4 }), /Use tier/);
+  assert.throws(() => categoriesFor({ hide: ['name'] }), /Unknown category/);
   assert.throws(() => categoriesFor({ hide: ['age'], leave: ['age'] }), /both/);
 });
 
@@ -239,4 +239,46 @@ test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
   assert.ok(performance.now() - started < 8000, `${performance.now() - started} ms`);
+});
+
+test('logical table rows retain their columns across line breaks, quotes, wide fields and escaped pipes', () => {
+  const rows = 'Name,Medical notes,Grade\nSky Bird,"test ""quote""\nzzmarker",70\nSky Bird,' + 'abc '.repeat(5100) + 'zzmarker,79';
+  assert.doesNotMatch(hide(rows), /zzmarker|quote/);
+  assert.match(hide(rows), /,79$/);
+  const md = '| Name | Medical notes | Grade |\n| --- | --- | --- |\n| Sky Bird | test \\| zzmarker | 82 |';
+  assert.doesNotMatch(hide(md, { categories: categoriesFor({ tier: 3 }) }), /zzmarker|82/);
+  assert.equal(hide('Item,Description\nBolt,"two\nlines"'), 'Item,Description\nBolt,"two\nlines"');
+});
+
+test('private headings include single columns, meaningful yes/no answers and long form answers', () => {
+  assert.doesNotMatch(hide('Name,Criminal record,Disability\nSky Bird,Yes,No'), /\b(?:Yes|No)\b/);
+  assert.doesNotMatch(hide('Medical notes\nzzmarker'), /zzmarker/);
+  assert.doesNotMatch(hide('Disability: Yes\nCriminal record: No'), /\b(?:Yes|No)\b/);
+  assert.doesNotMatch(hide('Medical notes: ' + 'test '.repeat(60) + 'zzmarker'), /zzmarker/);
+  assert.equal(hide('All done: Yes\nRain: No'), 'All done: Yes\nRain: No');
+});
+
+test('explicit credentials and contact fields override weak heuristics', () => {
+  for (const text of ['Password: two zzmarker!', 'password=zzmarker', 'Password: ' + 'x'.repeat(70) + 'zzmarker', 'Username: zzmarker']) {
+    assert.doesNotMatch(hide(text), /zzmarker/);
+  }
+  assert.doesNotMatch(hide('Name,Email\nSky Bird,hello@example.invalid'), /@/);
+  assert.doesNotMatch(hide('Prof. Priya Patel uses priya.patel@gmail.com'), /@/);
+  assert.doesNotMatch(hide('https://example.invalid/?phone=9055550199&student_id=123456789'), /\d{6}/);
+  for (const text of ['Use a password manager.', 'Choose a username.', 'https://example.invalid/?page=123456789']) assert.equal(hide(text), text);
+});
+
+test('explicit passwords include punctuation, with quoted values stopping at the closing quote', () => {
+  assert.equal(hide("Password: don't&show|more"), 'Password: [Password 1]');
+  assert.equal(hide('Password: "test&more" and ordinary text'), 'Password: "[Password 1]" and ordinary text');
+  assert.equal(hide('Use a password manager & keep it updated.'), 'Use a password manager & keep it updated.');
+});
+
+test('quoted class list lines keep roles aligned and a student match wins for institutional mail', () => {
+  const rows = peopleIn('First Name,Last Name,Notes,Role\nQuillon,Zarnecki,"one\ntwo",Instructor\nQuillon,Zarnecki,three,Student');
+  assert.deepEqual(rows.map((row) => row.role), ['Instructor', 'Student']);
+  const email = 'quillon.zarnecki@school.example';
+  assert.equal(hide(email, { people: buildPeople(rows) }), '[Email 1]');
+  assert.equal(hide(email, { people: buildPeople(rows.slice(0, 1)) }), email);
+  assert.equal(hide(email.replace('school.example', 'personal.invalid'), { people: buildPeople(rows.slice(0, 1)) }), '[Email 1]');
 });

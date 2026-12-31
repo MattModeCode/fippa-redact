@@ -1,30 +1,7 @@
 'use strict';
 
 // Small documents for the tests, built here so that no real one is needed.
-const zlib = require('node:zlib');
-
-function zip(entries) {
-  const parts = [];
-  const directory = [];
-  let at = 0;
-  for (const [name, content] of Object.entries(entries)) {
-    const data = zlib.deflateRawSync(Buffer.from(content));
-    const local = Buffer.alloc(30);
-    local.write('PK\x03\x04', 'latin1');
-    local.writeUInt16LE(8, 8); local.writeUInt32LE(data.length, 18); local.writeUInt16LE(Buffer.byteLength(name), 26);
-    const entry = Buffer.alloc(46);
-    entry.write('PK\x01\x02', 'latin1');
-    entry.writeUInt16LE(8, 10); entry.writeUInt32LE(data.length, 20); entry.writeUInt16LE(Buffer.byteLength(name), 28); entry.writeUInt32LE(at, 42);
-    parts.push(local, Buffer.from(name), data);
-    directory.push(entry, Buffer.from(name));
-    at += 30 + Buffer.byteLength(name) + data.length;
-  }
-  const listing = Buffer.concat(directory);
-  const end = Buffer.alloc(22);
-  end.write('PK\x05\x06', 'latin1');
-  end.writeUInt16LE(Object.keys(entries).length, 10); end.writeUInt32LE(listing.length, 12); end.writeUInt32LE(at, 16);
-  return Buffer.concat([...parts, listing, end]);
-}
+const { writeZip: zip } = require('../lib/zip.js');
 
 // note: text for a comment on the first page. attached: { name: content }.
 function pdf(pages, info = {}, note = '', attached = {}) {

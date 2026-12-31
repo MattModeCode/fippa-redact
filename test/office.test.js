@@ -117,3 +117,27 @@ test('what cannot be given back safely in its own type becomes Markdown, and is 
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), GONE);
   }
 });
+
+test('reused and numeric style attributes cannot carry private data through a Word rebuild', async () => {
+  for (const [i, detail] of ['unit17@example.invalid', '400123456'].entries()) {
+    const result = await run('private' + i + '.docx', {
+      ...WORD,
+      'word/document.xml': WORD['word/document.xml'].replace('<w:body>', '<w:body>' + p(detail)),
+      'word/styles.xml': WORD['word/styles.xml'].replace('w:val="Normal"', 'w:val="' + detail + '"'),
+    });
+    assert.match(result.copy, /\.md$/);
+    assert.ok(!fs.readFileSync(result.file, 'utf8').includes(detail));
+  }
+});
+
+test('a formula never survives a workbook rebuild, even with a neutral sheet name', async () => {
+  const result = await run('calculated.xlsx', {
+    ...EXCEL,
+    'xl/workbook.xml': EXCEL['xl/workbook.xml'].replace('Priya Patel', 'Sheet two'),
+    'xl/worksheets/sheet1.xml': EXCEL['xl/worksheets/sheet1.xml'].replace('1+1', '400123456-400123454'),
+  });
+  assert.equal(result.copy, 'calculated.xlsx');
+  const sheet = everythingIn(result.file)['xl/worksheets/sheet1.xml'];
+  assert.doesNotMatch(sheet, /<f>|400123456/);
+  assert.match(sheet, /<v>2<\/v>/);
+});
