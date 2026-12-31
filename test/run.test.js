@@ -151,6 +151,21 @@ test('copies inside a folder reached through a link are not checked as originals
   assert.equal((await redactFiles({ inputs: [input, path.join(input, 'a.txt')], data, output: path.join(home, 'once') })).copied, 1 + 1); // the copy in out/ is a file like any other here
 });
 
+test('a run that cannot save its record leaves the earlier one whole', async () => {
+  const own = path.join(home, 'own-data');
+  const input = path.join(home, 'recorded');
+  fs.mkdirSync(input);
+  fs.writeFileSync(path.join(input, 'a.txt'), 'Priya Patel');
+  await redactFiles({ inputs: [input], data: own });
+  const [name] = fs.readdirSync(own);
+  assert.equal(fs.readdirSync(own).length, 1);
+  const before = fs.readFileSync(path.join(own, name), 'utf8');
+  const { writeFileSync } = fs;
+  fs.writeFileSync = (file, text, ...rest) => { writeFileSync(file, String(text).slice(0, 20), ...rest); throw new Error('the disk is full'); };
+  try { await assert.rejects(redactFiles({ inputs: [input], data: own }), /disk is full/); } finally { fs.writeFileSync = writeFileSync; }
+  assert.equal(fs.readFileSync(path.join(own, name), 'utf8'), before);
+});
+
 test('a folder with other things in it is not written into, nor one that is being checked', async () => {
   const other = path.join(home, 'other');
   fs.mkdirSync(other);
