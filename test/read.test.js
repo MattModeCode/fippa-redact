@@ -82,6 +82,16 @@ test('text saved by Excel or an old program is read in its own encoding', async 
   assert.equal((await read('b.csv', Buffer.from('Andr\xe9 Lef\xe8vre', 'latin1'))).text, 'André Lefèvre');
 });
 
+test('letters written as codes are read as letters', async () => {
+  const read = async (name, bytes) => { fs.writeFileSync(path.join(folder, name), bytes); return (await readDocument(path.join(folder, name))).text; };
+  assert.equal(await read('codes.html', '<p>Andr&eacute; O&rsquo;Brien, &Lstrok;ukasz, &#352;imon</p>'), 'André O’Brien, Łukasz, Šimon');
+  assert.equal(await read('codes.xml', '<a b="&lt;">Andr&#233; &amp; Zo&#xEB;</a>'), '<a b="&lt;">André &amp; Zoë</a>');
+  assert.equal(await read('codes.md', 'Ren&eacute;e &nbsp; &copy;'), 'Renée &nbsp; &copy;');
+  assert.equal(await read('cyrillic.html', Buffer.concat([Buffer.from('<meta charset="windows-1251"><p>'), Buffer.from([0xcf, 0xe5, 0xf2, 0xf0])])), 'Петр');
+  assert.equal(await read('card.vcf', 'FN;ENCODING=QUOTED-PRINTABLE:Ren=C3=A9e Lef=\n=C3=A8vre\nNOTE:Pri\n ya'), 'FN:Renée Lefèvre\nNOTE:Priya');
+  await assert.rejects(read('wide.txt', Buffer.from([0xff, 0xfe, 0, 0, 0x50, 0, 0, 0])), { reason: 'broken' });
+});
+
 test('what cannot be read with certainty is refused', async () => {
   assert.equal(await refusal('a.png', 'x'), 'type');
   assert.equal(await refusal('a.zip', zip({ 'names.txt': 'Quillon' })), 'type');
