@@ -69,11 +69,13 @@ fippa-redact show "For review"
 | --- | --- |
 | `markdown` (default) | `report.docx.md`, with its headings, lists and tables |
 | `text` | `report.docx.txt`, words only |
-| `same` | `report.docx`, a Word, PowerPoint or Excel file again |
+| `same` | `report.docx`, a Word, PowerPoint or Excel file again. A PDF stays a PDF |
 
 PDF and RTF files give their text without headings. Files that are text already, such as `.csv`, `.txt` and `.py`, keep their type. Bold and italic are left out, because a name that is half bold would escape the rules.
 
-With `--format same`, the file is built anew and keeps its text, styles, tables, headers, footers and slide notes. Pictures, charts, diagrams, comments, tracked changes, links, macros, authors and linked files are left out, because they can hold details nobody checked. Each copy is read again before it is kept. PDF, OpenDocument, RTF and web pages, and anything that does not pass that check, become Markdown instead, and the command says so.
+With `--format same`, the file is built anew and keeps its text, styles, tables, headers, footers and slide notes. Pictures, charts, diagrams, comments, tracked changes, links, macros, authors and linked files are left out, because they can hold details nobody checked. Each copy is read again before it is kept. OpenDocument, RTF and web pages, and anything that does not pass that check, become Markdown instead, and the command says so.
+
+A PDF is drawn again on empty pages with the same letters, sizes, colours, lines and tables. Nothing is copied out of the original file, so there is no text under a black box, no earlier version and no author to find. The rest of a line with a label is laid out again, because the exact gap would tell how long the hidden name was. A picture becomes a pale box, and curved drawings, such as a signature or the line of a graph, are left out. Links, bookmarks, comments and what was typed into form fields are not in the copy. The letters are compared with what they claim to be, which only works for the Latin alphabet, so a PDF with ordinary text in another one, such as Chinese, becomes Markdown. Three things can still hint at the length of a name: where a paragraph breaks its lines, how wide a table made itself for its longest cell, and what else a page moved to make room.
 
 ### Consistency
 

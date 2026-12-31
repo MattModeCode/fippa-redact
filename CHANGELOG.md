@@ -7,7 +7,7 @@
 - Labels stay the same when files are added later. A keyed hash of each value is kept in your user folder for this, never the value.
 - `fippa-redact review` lists words that stayed although they may be a name, such as Grace, in your own terminal.
 - Copies are Markdown by default, with headings, lists and tables. `--format text` gives plain text as before. Files that are text already keep their type.
-- `--format same` gives Word, PowerPoint and Excel files back in their own type. Pictures, charts, comments, tracked changes, links and authors are left out. PDF and other types become Markdown there.
+- `--format same` gives Word, PowerPoint and Excel files back in their own type. Pictures, charts, comments, tracked changes, links and authors are left out. Other types become Markdown there.
 - People listed on lines of their own get a label each. Before, two or three of them shared one.
 - An email address or username such as `priya@...` no longer makes the name Priya look like an ordinary word, which left it in the copy.
 - A first name after "Dear", "with" or "Thanks," gets the label of the person the document already named.
@@ -27,3 +27,4 @@
 - Usernames beside "UTORid" and "WatIAM" are hidden, as they were beside "MacID" and "NetID".
 - In `Priya P.`, the initial is hidden with the name.
 - An email address in single quotes gets the same label as without them.
+- `--format same` gives a PDF back as a PDF that looks like the original. It is drawn anew, so nothing hidden is left in the file, and the space around a label does not tell how long the name was. Pictures and curved drawings are left out.

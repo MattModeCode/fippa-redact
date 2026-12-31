@@ -19,7 +19,7 @@ const HELP = `Hides names, student numbers and other personal details in documen
 Options
   -o, --output <folder>   where the copies go (default: beside the original, as "<folder> (redacted)")
   -f, --format <type>     markdown (default), which keeps headings, lists and tables,
-                          text, or same: Word, PowerPoint and Excel files keep their type
+                          text, or same: PDF, Word, PowerPoint and Excel files keep their type
   -n, --names <file>      people to look for: a class list as CSV or Excel, or a text file with one name per line
   -k, --keep <file>       words that are never a name here, one per line
   -t, --tier <1, 2 or 3>  how much to hide (default: 2, which includes tier 1)
@@ -40,7 +40,7 @@ const KINDS = { Student: 'person', Person: 'person', 'Student number': 'student 
 const plural = (word) => (word === 'person' ? 'people' : /s$/.test(word) ? `${word}es` : `${word}s`);
 const WHY = { type: 'type not read', scan: 'no text, probably a scan', locked: 'needs a password', large: 'too large', broken: 'damaged, or not what the name says', closed: 'no permission to open it', gone: 'moved or deleted during the run' };
 
-function summary({ output, copied, partial, unsure, converted, refused, hidden, ms }) {
+function summary({ output, copied, partial, unsure, converted, withoutPictures, refused, hidden, ms }) {
   const total = {};
   for (const [type, number] of Object.entries(hidden)) total[KINDS[type]] = (total[KINDS[type]] || 0) + number;
   const lines = [`Checked ${count(copied, 'document')} in ${ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`}.`];
@@ -52,6 +52,7 @@ function summary({ output, copied, partial, unsure, converted, refused, hidden, 
     lines.push(`Copied as Markdown, because they cannot be given back safely in their own type: ${[...types].map(([type, number]) => `${number} ${type}`).join(', ')}`);
   }
   if (partial.length) lines.push(`Copied without the parts that could not be read, such as scanned pages and attached files: ${count(partial.length, 'document')}`);
+  if (withoutPictures.length) lines.push(`Copied without pictures and drawings, because nobody can check what they show: ${count(withoutPictures.length, 'PDF')}`);
   if (refused.length) {
     const reasons = new Map();
     for (const { file, reason } of refused) { const key = `${path.extname(file).toLowerCase() || 'no extension'}, ${WHY[reason] || WHY.broken}`; reasons.set(key, (reasons.get(key) || 0) + 1); }
