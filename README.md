@@ -9,42 +9,47 @@
   <p>
     <a href="#install">Install</a> ·
     <a href="#usage">Usage</a> ·
+    <a href="#what-it-hides">Privacy tiers</a> ·
     <a href="#supported-formats">Formats</a> ·
+    <a href="#review-the-copies">Review</a> ·
     <a href="#limits">Limits</a> ·
     <a href="#nodejs-api">Node.js</a>
   </p>
 </div>
 
+FIPPA Redact checks document text, filenames and folder names for personal information. It writes copies to a separate folder and leaves the originals alone. Redaction runs on your computer using local rules and word lists. It requires no internet connection or AI service.
+
 ```diff
-- Priya Patel (400 123 456) wrote to rohan@example.com
-+ [Person 1] ([Student number 1]) wrote to [Email 1]
+- Please email unit17@example.invalid about student 400 123 456.
++ Please email [Email 1] about student [Student number 1].
 ```
 
-FIPPA Redact writes Markdown copies to a separate folder and leaves the originals untouched. The tool uses no AI or network service. Local rules and word lists assign consistent labels across documents so you can follow the same person through a conversation.
+The same detail can appear in a spreadsheet, a report and a filename. FIPPA Redact uses consistent labels across the batch so you can follow a conversation without seeing the original values.
 
 > [!IMPORTANT]
-> Review the copies before sharing them. Names and identifying context can slip through. Give assistants access only to the redacted folder.
+> **Review the contents and names of the copies before sharing them.** A name can slip through, and the surrounding details can still identify someone. Give an assistant access only to the copies you approve.
 
 ## Install
 
-With [Node.js](https://nodejs.org) 22.14 or later, install the CLI globally.
+With [Node.js](https://nodejs.org) 22.14 or later, install the command globally.
 
-```bash
+```sh
 npm install -g https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact.tgz
+fippa-redact --version
 ```
 
 <details>
 <summary>Standalone downloads for macOS, Linux and Windows</summary>
 
-Without Node.js, on a Mac with an Apple chip (use `mac-x64` for an Intel Mac, `linux-x64` or `linux-arm64` for Linux):
+Choose your system, extract the archive and open a terminal in the extracted folder. These programs include the runtime.
 
-```bash
-curl -fsSL https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact-mac-arm64.tar.gz | tar -xz
-```
+| System | Download |
+| --- | --- |
+| macOS | [Apple silicon](https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact-mac-arm64.tar.gz) · [Intel](https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact-mac-x64.tar.gz) |
+| Linux | [x64](https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact-linux-x64.tar.gz) · [ARM64](https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact-linux-arm64.tar.gz) |
+| Windows | [x64](https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact-win-x64.zip) |
 
-That puts one program, `fippa-redact`, in the current folder. On Windows, download `fippa-redact-win-x64.zip` from the [latest release](https://github.com/MattModeCode/fippa-redact/releases/latest) and unpack it.
-
-On macOS and Linux, use `./fippa-redact` from the extracted directory. On Windows, run `.\fippa-redact.exe` in PowerShell.
+Use `./fippa-redact` on macOS and Linux or `.\fippa-redact.exe` in PowerShell wherever the examples say `fippa-redact`.
 
 </details>
 
@@ -54,129 +59,155 @@ On macOS and Linux, use `./fippa-redact` from the extracted directory. On Window
 fippa-redact "My course"
 ```
 
-Open `Redacted` beside the first input and review both the copies and their names. If that name is taken by another run, the tool tries `Redacted 2`, `Redacted 3` and so on. Pass multiple files or folders together and use `-o` to choose a destination. Use `./show` or `./review` for an input with the same name as a command.
+The command checks the folder and its subfolders. Open `Redacted` beside `My course` to inspect the copies. If another set of files uses that destination, the command tries `Redacted 2`, `Redacted 3` and so on.
+
+You can check several files and folders together. Use `-o` to pick a destination and `--names` to supply a class list.
 
 ```sh
-fippa-redact "My course" --names classlist.csv -o "For review"
-fippa-redact show "For review"
+fippa-redact "Lab reports" grades.csv --names roster.csv -o "For review"
 ```
 
-Only `show` prints original paths and hidden values. Both `show` and `review` require interactive terminal input and output. They check the extracted text of each original before using stored positions. Rerun redaction if a source changes or moves.
+The summary counts distinct labels by category, including matches in filenames. It also reports uncertain words, conversions, partial copies and files it cannot check. It groups refusals by reason to keep private paths out of the terminal.
 
-Use `--strict` in scripts. A refused file or an omitted part then gives a nonzero exit status. Checked copies can still be published. A failed write, a changed input during processing or a worker running out of time or memory aborts publication.
-
-### Reruns and private records
-
-Use a local filesystem and keep other work out of the destination. A rerun replaces the complete set, including removing copies whose originals were removed. It refuses edited, linked or unrelated files, a replaced folder and a second writer to the same destination. Use a fresh folder with `-o` if the old one contains work you want to keep. Older versions' records cannot verify ownership. Leave old copies separate and regenerate from the originals.
-
-New folders and files request owner-only permissions on Unix. A private temporary folder beside the destination holds candidates during validation. There is a brief interval between directory renames when the destination may be absent. After an interruption, repeat the command with the same destination and state directory to recover. Keep the temporary folders and records in place until recovery finishes.
-
-Run records contain original paths, positions, fingerprints, the output inventory and keyed hashes for stable labels. The tool encrypts and authenticates records with a local key stored alongside them. Anyone who can read the entire state folder can decrypt the paths. Never share that folder or place it inside the output. Earlier versions may have stored paths in plain text.
-
-By default, state lives in `~/Library/Application Support/fippa-redact` on macOS, `%APPDATA%\fippa-redact` on Windows and `$XDG_STATE_HOME/fippa-redact` or `~/.local/state/fippa-redact` on Linux. Set `FIPPA_REDACT_DATA` to use a dedicated private directory. Records persist until removed. To forget all runs, finish any recovery first, then remove the tool's dedicated state folder. This also disables lookup and reuse of old output folders. It leaves originals and copies in place.
-
-### Format
-
-| `--format` | A Word document becomes |
-| --- | --- |
-| `markdown` (default) | `report.docx.md`, with its headings, lists and tables |
-| `text` | `report.docx.txt`, words only |
-| `same` | `report.docx`, a Word, PowerPoint or Excel file again. A PDF stays a PDF |
-
-PDF and RTF files give their text without headings. Files that are text already, such as `.csv`, `.txt` and `.py`, keep their type. Bold and italic are left out, because a name that is half bold would escape the rules.
-
-JSON and JSON Lines are checked after decoding strings. A hidden number becomes a string label, which may change the schema. For version 4 notebooks, the reader joins each cell's source fragments and discards metadata, outputs, attachments, execution counts and original cell IDs. Review source code as text. Do not execute it or trust a notebook just because it was redacted.
-
-With `--format same`, the tool rebuilds supported Office files and tries to keep text, styles, tables, headers, footers and slide notes. Spreadsheets keep checked cached results and lose formulas. Missing formula results cause refusal. Pictures, charts, diagrams, comments, tracked changes, links, macros, authors and linked files are left out, because they can hold details nobody checked. Each copy is read again before it is kept. OpenDocument, RTF and web pages, and anything that does not pass that check, become Markdown instead, and the command says so.
-
-For a PDF, the tool redraws text on empty pages and adjusts spacing around labels. It rejects pages where it detects text covered by a later fill or image. It can omit drawings, pictures, attachments and annotations. It keeps only simple lines and boxes on pages with few paths. If the letters cannot be verified for a PDF rebuild, the tool tries Markdown. Page layout can still reveal clues such as approximate text length. Inspect the result before sharing.
-
-### Consistency
-
-Some details found in context can also be hidden elsewhere in the batch. For example, a birth date beside a field label can be recognized in a different format in another document. The tool reuses labels for recognized matches on reruns and avoids labels already present in the source. Similar names may refer to different people, and different spellings may get different labels.
-
-### Review
-
-Some first names are also words, and a last name may belong to someone else. When the tool cannot tell, it leaves the word and lists it for you.
+### Review the copies
 
 ```sh
 fippa-redact review "For review"
+fippa-redact show "For review"
 ```
 
-Review shows a document number and nearby text with the detected values masked. Uncertain words and context may still identify people. Add a name to the class list to hide it next time, or a word to the `--keep` file.
+| Command | What you see |
+| --- | --- |
+| `review` | Words that might be names and remain in the copies. Each entry shows a document number and a short excerpt with detected personal details masked. |
+| `show` | Original paths and the values behind the labels. Use this on a private screen. |
 
-### Class lists
+Both commands require an interactive terminal and refuse redirected input or output. They read the originals and check that the extracted text matches the run record before using saved positions. If a source moves or changes, run redaction again. To process a folder literally named `show` or `review`, use `./show` or `./review`.
 
-Supply a CSV or Excel file with headings such as `Last Name, First Name, Email`, or a text file with one name per line. In a test with about 1,300 names, the rules found roughly nine in ten without a list and all but one with a list. A list also catches first names used alone. Everyday words such as Will, Mark and Grace can still pass through. To preserve a word that gets flagged incorrectly, put it in a file and pass that file with `--keep`.
+### Help the tool recognize names
+
+- `--names roster.csv` accepts CSV or Excel with headings such as `First Name`, `Last Name`, `Email` and `Role`. A text file with one full name per line also works. A list helps the tool recognize first names that appear alone.
+- `--keep words.txt` takes a UTF-8 file with one word per line. Use it for ordinary words that the tool mistakes for names. Check the copies for people who share those names.
+
+Keep both lists outside the folder you plan to share. Each file can be up to 16 MiB.
 
 ## What it hides
 
-Based on the definition of personal information in Ontario's *Freedom of Information and Protection of Privacy Act* (FIPPA):
+The default is **tier 2**. These settings belong to the tool. Ontario’s *Freedom of Information and Protection of Privacy Act* (FIPPA) defines personal information without assigning tiers.
 
-| Category | Examples |
+| Tier | Categories |
 | --- | --- |
-| People | full names in any order, then their first or last name alone; names in file and folder names |
-| Numbers | student and employee numbers, SIN, health card, passport, licence, bank and credit card numbers |
-| Contact details | email addresses, phone numbers, home addresses, social media profiles, usernames |
-| Other | birth dates, passwords and access codes |
-| Tables | whole columns with a heading such as name, email, student ID, gender, religion, medical notes or accommodations, and rows of people even when nobody listed them |
+| 1 | Names, student numbers, usernames, email addresses, phone numbers, home addresses, ID numbers, passwords, access codes and social profiles |
+| 2 (default) | All of tier 1 plus birth dates, age, gender, religion, ethnicity, marital status, health, accommodations, finances and criminal records |
+| 3 | All of tier 2 plus grades and groups |
 
-Grades, dates and the text itself stay, unless you ask otherwise. So do the names of places, methods and historical people.
+To hide grades while keeping group assignments, use tier 3 with an exception.
 
-### Choose how much
-
-FIPPA has one definition of personal information and no levels. These tiers are this tool's own, to make choosing easier:
-
-| Tier | Hides |
-| --- | --- |
-| 1 | names, student numbers, usernames, contact details, ID numbers, passwords |
-| 2 (default) | tier 1, and birth dates, age, gender, religion, ethnicity, marital status, health and accommodations, finances, criminal record |
-| 3 | tier 2, and grades and groups |
-
-```bash
+```sh
 fippa-redact "My course" --tier 3 --leave groups
-fippa-redact "My course" --hide staff
 ```
 
-`fippa-redact --help` lists the categories. Repeat `--hide` or `--leave` to combine lists. Supply each other option once. Staff names and work addresses can stay when a roster or a title identifies staff. Conflicting student evidence takes priority. The details of tier 2 and 3 are found in tables, forms ("Gender: F") and a few fixed phrases. **A sentence that describes someone's health or religion is not found.**
+A title or class list can identify someone as staff. Their name and work email can remain visible at any tier. Student evidence takes priority when the two roles conflict. To include staff and grades in a tier 2 run, use the following command.
+
+```sh
+fippa-redact "My course" --hide staff,grades
+```
+
+Run `fippa-redact --help` for the exact category names. You can repeat `--hide` and `--leave` or separate categories with commas. Choose only one action per category and supply other options once.
+
+The rules use context. A heading such as `Medical notes` can protect a whole column, including answers that span several lines. A birth date beside a field label can help the tool recognize the same date elsewhere in the batch. **Sensitive details in free-form prose are easy to miss.** Read descriptions of health, religion and other personal circumstances yourself.
 
 ## Supported formats
 
-PDF, Word, PowerPoint, Excel, OpenDocument, RTF, web pages, CSV, Markdown, plain text, notebooks and source code.
+The tool reads PDF, Word, PowerPoint, Excel, OpenDocument, RTF, HTML, plain text, Markdown, CSV, TSV, JSON, JSON Lines, XML, Jupyter notebooks, calendars, contact cards and source code.
 
-The tool reports refused files by reason without printing paths or extensions. It skips unsupported types, damaged documents, password-protected files and scans without enough text. Partial copies can omit unreadable pages, embedded content and attached files. It strips common Markdown image references and embedded media. Use an offline viewer with external content disabled, since rendering behavior varies.
+### Choose an output format
+
+```sh
+fippa-redact "Lab reports" --format same -o "Rebuilt reports"
+```
+
+| `--format` | Example output | What it keeps |
+| --- | --- | --- |
+| `markdown` (default) | `report.docx.md` | Text with headings, lists and tables where available |
+| `text` | `report.docx.txt` | Plain text |
+| `same` | `report.docx` | A rebuilt Word, PowerPoint, Excel or PDF document when the tool can verify it |
+
+Text-based files such as `.csv`, `.json`, `.ipynb` and `.py` keep their extensions in every mode. With `same`, OpenDocument, RTF and HTML become Markdown. The tool also tries Markdown when it can check the text but cannot verify a rebuilt file. The summary reports these conversions.
+
+### What happens inside a document
+
+- **Office.** In `same` mode the tool checks text and style attributes, then reads the rebuilt copy again. It omits comments, tracked changes, authors, macros, pictures and embedded files. Excel copies use cached cell results and omit formulas. A missing formula result can cause the tool to refuse a workbook.
+- **PDF.** In `same` mode the tool draws text on empty pages and adjusts spacing around labels. It can keep simple lines and boxes. It omits pictures and complex drawings, and refuses pages where it detects an image or fill covering text. Layout can still give clues about the length of a name.
+- **JSON and JSON Lines.** The tool decodes strings before checking them, including names and email addresses after escaped line breaks such as `\n` and `\u000a`. It parses the copy again. A hidden number becomes a string label, which can affect software that expects a number.
+- **Jupyter.** The tool joins each version 4 notebook cell’s source fragments before checking them. Copies omit original metadata, rich outputs, attachments, execution counts and original cell IDs. Treat notebook cells and source code as text. Redaction does not make code safe to run.
+- **Markdown.** The tool removes common image references and embedded media. View copies offline with external content disabled because viewers handle links and markup differently.
+
+### Incomplete runs and scripts
+
+The tool skips unsupported, damaged, locked or oversized files and scans without enough readable text. A partial copy can omit pages, attachments or other content. A successful command can still report refusals and partial copies.
+
+```sh
+fippa-redact "My course" --strict -o "Course copies"
+```
+
+Use `--strict` in scripts to get a nonzero exit status for any refusal or partial copy. The tool still writes the copies it can check. A write failure, a detected source change during processing or a worker timeout stops the run.
+
+## Reruns and private records
+
+Run the same command to refresh a set of copies. The tool reuses labels where possible and removes generated copies whose sources disappear from the input folder. **Keep your edits outside the destination.** If the tool finds an edit, a link, an unrelated file or a replacement folder, it refuses to overwrite it. Choose a fresh destination with `-o`.
+
+Only one run can write to a destination at a time. The tool checks candidate files in a private temporary folder beside the destination, then swaps folders. The destination can briefly disappear during the swap. After an interruption, leave the temporary files in place and repeat the command with the same destination and state directory.
+
+### Where the records live
+
+Each encrypted run record contains original paths, text positions, fingerprints, a list of copies and keyed hashes for label reuse. The tool reads hidden text from the originals for `show`. **Keep the whole state directory private.** Anyone with access to both the records and the key alongside them can decrypt the paths.
+
+| System | Default state directory |
+| --- | --- |
+| macOS | `~/Library/Application Support/fippa-redact` |
+| Windows | `%APPDATA%\fippa-redact` |
+| Linux | `$XDG_STATE_HOME/fippa-redact` or `~/.local/state/fippa-redact` |
+
+Set `FIPPA_REDACT_DATA` to choose a dedicated private directory outside the output. On Unix, the tool requests owner-only permissions for the files and folders it creates.
+
+Records persist until you remove them. To forget all runs, finish any recovery, then remove only the tool’s dedicated state directory. Originals and copies stay in place. Without the records, lookup and reuse of those output folders are unavailable.
 
 ## Limits
 
-- No set of rules finds everything. Look through the copies before you share something sensitive.
-- A first name with no last name near it can stay: more than half of them without a class list, and with one those that are everyday words. So can details that identify someone without naming them, such as "the only exchange student in the lab".
-- An assistant that can open any folder on your computer can still open the originals. Give it access to the redacted folder only.
-- The copies are not anonymous. A label still stands for one person, and what is left can point to them. Ontario's privacy commissioner calls this pseudonymization, and such data generally remains personal information.
-- This is a tool, not legal advice, and is not endorsed by any university or by the Province of Ontario.
+- Labels make it possible to link details about a person across files. Treat the copies as potentially personal information.
+- A first name can also be an everyday word. Two people can share a name, and different spellings can produce different labels. An unusual detail can identify someone even if their name is absent.
+- A clean summary cannot establish anonymity or legal compliance. This guide provides no legal advice. The tool has no endorsement from a university or the Province of Ontario.
 
 ## Node.js API
 
-Install the package locally in your project.
+Install the package in your project.
 
 ```sh
 npm install https://github.com/MattModeCode/fippa-redact/releases/latest/download/fippa-redact.tgz
 ```
 
-In a CommonJS script, pass the input paths and output directory to `redactFiles`.
+The CLI defaults to Markdown and the Node.js API defaults to plain text. Set `format` explicitly to get the same output from both.
 
 ```js
 const { redactFiles } = require('fippa-redact');
 
-redactFiles({ inputs: ['My course'], output: 'For review' }).catch(() => {
+redactFiles({
+  inputs: ['My course'],
+  output: 'API copies',
+  format: 'markdown'
+}).then(({ copied, refused, partial }) => {
+  console.log('Copies for review', copied);
+  if (refused.length || partial.length) process.exitCode = 1;
+}).catch(() => {
   console.error('Redaction failed.');
   process.exitCode = 1;
 });
 ```
 
-The API returns sensitive paths and can return original values. Keep its results and errors out of logs. See the [module exports](lib/index.js) for lower-level functions including `redact`, `buildPeople` and `loadNames`.
+API results and errors can contain private paths or original values. Log counts only. See the [module exports](lib/index.js) for lower-level functions such as `redact`, `buildPeople` and `loadNames`.
 
-[Avenue Sync](https://github.com/MattModeCode/avenue-sync) uses it to keep classmates' details away from assistants that read McMaster's Avenue to Learn.
+[Avenue Sync](https://github.com/MattModeCode/avenue-sync) uses these rules to protect classmates’ details when assistants read McMaster’s Avenue to Learn.
 
 ## Licence
 
-[MIT](LICENSE). See [NOTICE.md](NOTICE.md) for the word lists and the PDF reader.
+[MIT](LICENSE). See [NOTICE.md](NOTICE.md) for the word lists, PDF reader and XML parser.

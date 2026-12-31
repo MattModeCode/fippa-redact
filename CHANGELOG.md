@@ -1,35 +1,25 @@
-- Output defaults to `Redacted` or a numbered folder. Reruns check ownership and contents, stage and verify copies privately, and recover interrupted publication. Use a fresh destination for older runs.
-- New run records are encrypted and authenticated with a local key. Review masks nearby matches and checks the original before using saved positions. Counts include hidden details in paths.
-- JSON strings and notebook cells are checked as decoded text. Notebook copies omit rich outputs, attachments and metadata. Labels can change the types of JSON values.
-- Protect multiline table cells, explicit login details, private form answers and ambiguous student identities. Check Office attributes, discard spreadsheet formulas, and refuse damaged containers and detected PDF overlays.
-- Repeated category options combine. Other duplicate options fail. Use `--strict` to return a nonzero status for refusals or partial copies.
-- Names after a line break inside a JSON file, a notebook or source code (`\nPriya Patel`) are hidden, and so are names with letters written as `\u00e9`. An email address there no longer leaves the file broken.
-- A private cell or field, such as medical notes or an address, is hidden whole when part of it is a phone number or an email address. Before, the rest of it stayed.
-- Choose how much is hidden: `--tier 1`, `2` (the default) or `3`, and `--hide` or `--leave` for single things such as `grades` or `first-names`.
-- The lines of a form ("Gender: F"), ages, and columns for age, income and criminal record are hidden too.
-- Names of staff stay, as in FIPPA: people whose role in the class list is Instructor or TA, and anyone called Prof., Dr. or Instructor in a document. `--hide staff` hides them.
-- A detail that one file gives away, such as a birth date or a phone number, is hidden in all of them, also where nothing says what it is.
-- Labels stay the same when files are added later. A keyed hash of each value is kept in your user folder for this, never the value.
-- `fippa-redact review` lists words that stayed although they may be a name, such as Grace, in your own terminal.
-- Copies are Markdown by default, with headings, lists and tables. `--format text` gives plain text as before. Files that are text already keep their type.
-- `--format same` gives Word, PowerPoint and Excel files back in their own type. Pictures, charts, comments, tracked changes, links and authors are left out. Other types become Markdown there.
-- People listed on lines of their own get a label each. Before, two or three of them shared one.
-- An email address or username such as `priya@...` no longer makes the name Priya look like an ordinary word, which left it in the copy.
-- A first name after "Dear", "with" or "Thanks," gets the label of the person the document already named.
-- A full name written without capitals (`priya patel`) is hidden. A last name with an initial (`P. Patel`) is listed for review, because it may be the author of a book.
-- Names in Cyrillic, Greek and Chinese are found, also from a class list. A few words in another script, such as Arabic, are listed for review.
-- A name cut in two by an unusual line end, or by spaces around one, is hidden whole.
-- Email addresses written as `priya dot patel at mail dot example`, social media usernames and bare GitHub profiles are hidden. Package versions such as `lodash@4.17.21` are no longer taken for email addresses.
-- Phone numbers written as `905 555 0199` or `9055550199` are hidden without the word "phone" beside them, and student numbers written as `400.123.456` or `400 12 3456` too.
-- A street address is hidden without its postal code, and so are a postal code or P.O. box on its own and a birthday without a year. McMaster's own address is no longer taken for a name.
-- Letters written as codes (`Andr&eacute;`, `Andr&#233;`, `Andr=C3=A9`) are read as letters, a web page is read in the alphabet it names, and long lines of calendars and contact cards are joined, so the names in them are found.
-- RTF files are read with their accents, quotes and braces in place. Before, `André` could come out as `Andréé`, and an apostrophe or a brace was lost.
-- A folder or file that may not be opened, a file that disappears during a run, and a very long file name no longer stop the whole run. Errors of the system no longer show the path, which can hold a name.
-- Copies written into the folder that is being checked, through a link or with other capitals in the path, are no longer checked and copied again. A file given twice is copied once.
-- The record of a run is replaced in one step. A run cut short, or a full disk, could leave half a record, and then the same folder could not be updated any more.
-- The command says when a copy lacks scanned pages or attached files that could not be read. Before, it did not mention them.
-- Text deleted with tracked changes no longer appears in the copy of an OpenDocument file, and the writer of a note no longer runs into its words. Word's non-breaking hyphens are kept.
-- Usernames beside "UTORid" and "WatIAM" are hidden, as they were beside "MacID" and "NetID".
-- In `Priya P.`, the initial is hidden with the name.
-- An email address in single quotes gets the same label as without them.
-- `--format same` gives a PDF back as a PDF that looks like the original. It is drawn anew, so nothing hidden is left in the file, and the space around a label does not tell how long the name was. Pictures and curved drawings are left out.
+## Upgrading from 1.x
+
+**Regenerate copies from your originals in a fresh folder before sharing them.** Existing copies and run records remain on disk and may contain personal details. Version 2 cannot use a 1.x record to verify an output folder or look up labels.
+
+The CLI defaults to Markdown for converted documents and writes to `Redacted` or a numbered sibling. If your script depends on specific paths or plain text, set `-o` and `--format text` explicitly. Text-based files keep their extensions. The Node.js API defaults to plain text.
+
+## Choosing what to hide
+
+- Choose a privacy tier with `--tier 1`, `2` (default) or `3`. Tier 3 includes grades and groups. Use `--hide` and `--leave` for individual categories. Include staff with `--hide staff`.
+- The rules check filenames, multiline table cells, private form answers and credentials. They recognize more name spellings, encoded characters and contact details.
+- Labels carry across files and reruns. Use `review` to inspect uncertain words in masked excerpts. Use `show` in a private terminal to see the original values.
+
+## Document handling
+
+- JSON and JSON Lines copies preserve valid syntax around escaped line breaks and hidden numeric values. A hidden number becomes a string label.
+- Jupyter notebook copies join source fragments before checking them and omit outputs, attachments and metadata.
+- `--format same` rebuilds Word, PowerPoint, Excel and PDF files when the tool can verify the result. Excel copies use cached values without formulas. The tool refuses detected PDF text overlays and reports omitted attachments.
+
+## Reruns and automation
+
+- The tool checks the existing copies before replacing them, blocks competing writers and stages a complete set privately. Repeat an interrupted command to recover.
+- Run records are encrypted and authenticated. Keep the state folder private because it contains the local key. Earlier records can contain paths in plain text.
+- `--strict` gives scripts a nonzero exit status for refused files and partial copies. The tool still writes the copies it can check.
+
+Read the [guide](https://github.com/MattModeCode/fippa-redact/blob/v2.0.0/README.md) for examples, privacy limits and record locations.
