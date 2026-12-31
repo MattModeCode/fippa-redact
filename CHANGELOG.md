@@ -1,2 +1,5 @@
 - Names after a line break inside a JSON file, a notebook or source code (`\nPriya Patel`) are hidden, and so are names with letters written as `\u00e9`. An email address there no longer leaves the file broken.
 - A private cell or field, such as medical notes or an address, is hidden whole when part of it is a phone number or an email address. Before, the rest of it stayed.
+- Choose how much is hidden: `--tier 1`, `2` (the default) or `3`, and `--hide` or `--leave` for single things such as `grades` or `first-names`.
+- The lines of a form ("Gender: F"), ages, and columns for age, income and criminal record are hidden too.
+- Names of staff stay, as in FIPPA: people whose role in the class list is Instructor or TA, and anyone called Prof., Dr. or Instructor in a document. `--hide staff` hides them.

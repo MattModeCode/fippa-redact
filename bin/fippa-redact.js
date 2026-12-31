@@ -8,6 +8,7 @@ const { version } = require('../package.json');
 const { redactFiles, whatWasHidden, defaultOutput } = require('../lib/run.js');
 const { createPool } = require('../lib/pool.js');
 const { peopleIn } = require('../lib/people.js');
+const { categoriesFor, TIERS } = require('../lib/redact.js');
 
 const HELP = `Hides names, student numbers and other personal details in documents, on this computer only.
 
@@ -18,12 +19,21 @@ Options
   -o, --output <folder>   where the copies go (default: beside the original, as "<folder> (redacted)")
   -n, --names <file>      people to look for: a class list as CSV or Excel, or a text file with one name per line
   -k, --keep <file>       words that are never a name here, one per line
+  -t, --tier <1, 2 or 3>  how much to hide (default: 2, which includes tier 1)
+      --hide <list>       also hide these, separated by commas
+      --leave <list>      do not hide these
       --version, --help
+
+What can be hidden
+  tier 1   ${TIERS[1].join(', ')}
+  tier 2   ${TIERS[2].join(', ')}
+  tier 3   ${TIERS[3].join(', ')}
+  staff    names and work email addresses of professors and other staff, in no tier
 
 The originals are never changed. A file that cannot be checked, such as a picture, a scan or a video, is not copied.`;
 
 const count = (number, one, many = `${one}s`) => `${number.toLocaleString('en-CA')} ${number === 1 ? one : many}`;
-const KINDS = { Student: 'person', Person: 'person', 'Student number': 'student number', Username: 'username', Email: 'email address', Phone: 'phone number', 'ID number': 'ID number', 'Birth date': 'birth date', Address: 'address', Password: 'password', 'Private detail': 'other private detail', 'Profile link': 'profile link' };
+const KINDS = { Student: 'person', Person: 'person', 'Student number': 'student number', Username: 'username', Email: 'email address', Phone: 'phone number', 'ID number': 'ID number', 'Birth date': 'birth date', Address: 'address', Password: 'password', 'Private detail': 'other private detail', 'Profile link': 'profile link', Grade: 'grade', Group: 'group' };
 const plural = (word) => (word === 'person' ? 'people' : /s$/.test(word) ? `${word}es` : `${word}s`);
 const WHY = { type: 'type not read', scan: 'no text, probably a scan', locked: 'needs a password', large: 'too large', broken: 'damaged, or not what the name says' };
 
@@ -50,7 +60,7 @@ async function textOf(file) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { output: { type: 'string', short: 'o' }, names: { type: 'string', short: 'n' }, keep: { type: 'string', short: 'k' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' } },
+    options: { output: { type: 'string', short: 'o' }, names: { type: 'string', short: 'n' }, keep: { type: 'string', short: 'k' }, tier: { type: 'string', short: 't' }, hide: { type: 'string' }, leave: { type: 'string' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' } },
   });
   if (values.version) return version;
   if (values.help || !positionals.length) return HELP;
@@ -60,6 +70,8 @@ async function main() {
     const documents = await whatWasHidden(positionals[1] || '.');
     return documents.map(({ source, labels }) => `${source}\n${labels.map(({ label, value }) => `  ${label.padEnd(22)} ${value}`).join('\n')}`).join('\n\n') || 'Nothing was hidden.';
   }
+  const listed = (text = '') => text.split(',').map((one) => one.trim().toLowerCase()).filter(Boolean);
+  const categories = categoriesFor({ tier: values.tier ?? 2, hide: listed(values.hide), leave: listed(values.leave) });
   const missing = positionals.find((input) => !fs.existsSync(input));
   if (missing) throw new Error(`There is no file or folder called ${missing}.`);
   const rows = values.names ? peopleIn(await textOf(values.names)) : [];
@@ -67,7 +79,7 @@ async function main() {
   const keepWords = values.keep ? (fs.readFileSync(values.keep, 'utf8').match(/[\p{L}\p{M}'’]+/gu) || []) : [];
   let shown = 0;
   const onProgress = process.stderr.isTTY ? (done, total) => { if (total > 500 && Date.now() - shown > 100) { shown = Date.now(); process.stderr.write(`\r${done} of ${total}`); } } : undefined;
-  const result = await redactFiles({ inputs: positionals, output: values.output || defaultOutput(positionals), rows, keepWords, onProgress });
+  const result = await redactFiles({ inputs: positionals, output: values.output || defaultOutput(positionals), rows, keepWords, categories, onProgress });
   if (shown) process.stderr.write('\r\x1b[K');
   return summary(result);
 }

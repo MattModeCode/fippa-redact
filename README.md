@@ -79,7 +79,24 @@ Based on the definition of personal information in Ontario's *Freedom of Informa
 | Other | birth dates, passwords and access codes |
 | Tables | whole columns with a heading such as name, email, student ID, gender, religion, medical notes or accommodations, and rows of people even when nobody listed them |
 
-Grades, dates and the text itself stay. So do the names of places, methods and historical people.
+Grades, dates and the text itself stay, unless you ask otherwise. So do the names of places, methods and historical people.
+
+### Choose how much
+
+FIPPA has one definition of personal information and no levels. These tiers are this tool's own, to make choosing easier:
+
+| Tier | Hides |
+| --- | --- |
+| 1 | names, student numbers, usernames, contact details, ID numbers, passwords |
+| 2 (default) | tier 1, and birth dates, age, gender, religion, ethnicity, marital status, health and accommodations, finances, criminal record |
+| 3 | tier 2, and grades and groups |
+
+```bash
+fippa-redact "My course" --tier 3 --leave groups
+fippa-redact "My course" --hide staff
+```
+
+`fippa-redact --help` lists everything that `--hide` and `--leave` take. Names and work addresses of staff stay, because FIPPA does not count them as personal information: people with a role such as Instructor in the class list, and anyone the document calls Prof., Dr., Instructor or TA. The details of tier 2 and 3 are found in tables, forms ("Gender: F") and a few fixed phrases. **A sentence that describes someone's health or religion is not found.**
 
 ## Supported formats
 

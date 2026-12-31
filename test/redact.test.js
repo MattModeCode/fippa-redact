@@ -3,7 +3,7 @@
 // Everyone here is invented.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { redact, buildPeople, loadNames, peopleIn } = require('../lib/index.js');
+const { redact, buildPeople, loadNames, peopleIn, categoriesFor } = require('../lib/index.js');
 
 const lexicon = loadNames();
 const CLASS = 'Last Name,First Name,Email,Username\nZarnecki,Quillon,zarneckq@mcmaster.ca,zarneckq\nFenwick-Osei,Marigold,fenwim22@mcmaster.ca,fenwim22\nBrânză,Élodie,branzae@mcmaster.ca,branzae\nPower,Will,powerw@mcmaster.ca,powerw\nRivers,Alex,riversa1@mcmaster.ca,riversa1';
@@ -94,6 +94,37 @@ test('the columns of a table are hidden by their heading, and it keeps its shape
 test('a private cell or field is hidden whole, also when a part of it is hidden already', () => {
   assert.equal(hide('Student,Medical notes,Grade\nSky Bird,"severe asthma, call 905-555-0199 (home)",80'), 'Student,Medical notes,Grade\n[Person 1],"[Private detail 1] [Phone 1] ([Private detail 1])",80');
   assert.equal(hide('{"address":"14 Elm Hill, call 905-555-0199"}'), '{"address":"[Address 1] [Phone 1]"}');
+});
+
+test('a tier and single switches decide what is hidden', () => {
+  const [first, third] = [1, 3].map((tier) => ({ categories: categoriesFor({ tier }) }));
+  const table = 'Name,Age,Section,Grade\nSky Bird,19,T04,85';
+  assert.equal(hide(table, first), 'Name,Age,Section,Grade\n[Person 1],19,T04,85');
+  assert.equal(hide(table), 'Name,Age,Section,Grade\n[Person 1],[Private detail 1],T04,85');
+  assert.equal(hide(table, third), 'Name,Age,Section,Grade\n[Person 1],[Private detail 1],[Group 1],[Grade 1]');
+  assert.equal(hide('Mix,Age,Strength\nA,28,40', third), 'Mix,Age,Strength\nA,28,40');
+  assert.equal(hide('Your grade is 85%, group 12, Figure 3', third), 'Your grade is [Grade 1], group [Group 1], Figure 3');
+  assert.equal(hide('Allergies: peanuts, call Priya Patel', first), 'Allergies: peanuts, call [Person 1]');
+  assert.equal(hide('Priya Patel, 905-555-0199, 400123456', { categories: categoriesFor({ leave: ['names', 'phones'] }) }), 'Priya Patel, 905-555-0199, [Student number 1]');
+  assert.equal(hide('Priya Patel wrote it with Siobhan. Priya left.', { categories: categoriesFor({ leave: ['first-names'] }) }), '[Person 1] wrote it with Siobhan. Priya left.');
+  assert.throws(() => categoriesFor({ tier: 4 }), /no tier 4/);
+  assert.throws(() => categoriesFor({ hide: ['name'] }), /nothing called "name"/);
+  assert.throws(() => categoriesFor({ hide: ['age'], leave: ['age'] }), /both/);
+});
+
+test('the lines of a form are hidden, and ages, but not the age of a thing', () => {
+  assert.equal(hide('Gender: F\n- **Religion**: Hindu\nAccommodations\t50% extra time\nAllergies: none'), 'Gender: [Private detail 1]\n- **Religion**: [Private detail 2]\nAccommodations\t[Private detail 3]\nAllergies: none');
+  assert.equal(hide("I'm 19 years old. The bridge is 40 years old and was tested at age 28 days."), "I'm [Private detail 1] years old. The bridge is 40 years old and was tested at age 28 days.");
+});
+
+test('staff stay, unless they are to be hidden or are also a student on the list', () => {
+  const text = 'Prof. Jane Smith (smithj@school.example) teaches. Ask Jane Smith.';
+  assert.equal(hide(text), text);
+  assert.equal(hide(text, { categories: categoriesFor({ hide: ['staff'] }) }), 'Prof. [Person 1] ([Email 1]) teaches. Ask [Person 1].');
+  assert.equal(hide('Prof. Smith met John Smith.'), 'Prof. Smith met [Person 1].');
+  assert.equal(hide('TA: Quillon Zarnecki', { people: listed }), 'TA: [Student 1]');
+  const roles = buildPeople(peopleIn('Last Name,First Name,Role\nQuorra,Zeb,Instructor\nVantor,Wix,Student'));
+  assert.equal(hide('Zeb Quorra and Wix Vantor', { people: roles }), 'Zeb Quorra and [Student 1]');
 });
 
 test('a table of people without headings hides the ones nobody listed', () => {
