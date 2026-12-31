@@ -231,6 +231,10 @@ test('the initial after a first name goes with it', () => {
   assert.equal(hide('Priya Patel A. came with Priya.'), '[Person 1] A. came with [Person 1].');
 });
 
+test('quotes around an email address are not part of it', () => {
+  assert.equal(hide("'priya@x.example' and priya@x.example and o'brien@x.example"), "'[Email 1]' and [Email 1] and [Email 2]");
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
