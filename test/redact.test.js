@@ -201,6 +201,13 @@ test('a name cut in two by any kind of line end is one name', () => {
   for (const between of ['\u2028', '\u2029', '  \n  ', '\r\n']) assert.equal(hide(`It was Priya${between}Patel.`), 'It was [Person 1].', JSON.stringify(between));
 });
 
+test('contact details in unusual spellings are hidden, and package versions are not', () => {
+  assert.equal(hide('Write to priya dot patel at mail dot example or priya.patel at mail dot example.'), 'Write to [Email 1] or [Email 1].');
+  assert.equal(hide('instagram: @bridgefan and @priya_patel99'), 'instagram: [Profile link 1] and [Profile link 2]');
+  assert.equal(hide('See github.com/priyapatel and github.com/numpy/numpy.'), 'See [Profile link 1] and github.com/numpy/numpy.');
+  for (const text of ['npm install lodash@4.17.21 react@18.2.0', 'Use @param and @media here.', 'meet at noon dot', '@article{key}']) assert.equal(hide(text), text);
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
