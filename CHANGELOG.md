@@ -10,3 +10,4 @@
 - `--format same` gives Word, PowerPoint and Excel files back in their own type. Pictures, charts, comments, tracked changes, links and authors are left out. PDF and other types become Markdown there.
 - People listed on lines of their own get a label each. Before, two or three of them shared one.
 - An email address or username such as `priya@...` no longer makes the name Priya look like an ordinary word, which left it in the copy.
+- A first name after "Dear", "with" or "Thanks," gets the label of the person the document already named.

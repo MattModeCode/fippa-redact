@@ -172,6 +172,10 @@ test('an email address does not make the name in it an ordinary word', () => {
   assert.doesNotMatch(hide('See x.example/priya and @priya. Priya said so.'), /Priya/);
 });
 
+test('a first name after a greeting is the person the document named before', () => {
+  assert.equal(hide('Priya Patel wrote it. Dear Priya,\nI worked with Priya.\nThanks,\nPriya'), '[Person 1] wrote it. Dear [Person 1],\nI worked with [Person 1].\nThanks,\n[Person 1]');
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
