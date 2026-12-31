@@ -18,3 +18,4 @@
 - Phone numbers written as `905 555 0199` or `9055550199` are hidden without the word "phone" beside them, and student numbers written as `400.123.456` or `400 12 3456` too.
 - A street address is hidden without its postal code, and so are a postal code or P.O. box on its own and a birthday without a year. McMaster's own address is no longer taken for a name.
 - Letters written as codes (`Andr&eacute;`, `Andr&#233;`, `Andr=C3=A9`) are read as letters, a web page is read in the alphabet it names, and long lines of calendars and contact cards are joined, so the names in them are found.
+- RTF files are read with their accents, quotes and braces in place. Before, `André` could come out as `Andréé`, and an apostrophe or a brace was lost.

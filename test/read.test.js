@@ -92,6 +92,14 @@ test('letters written as codes are read as letters', async () => {
   await assert.rejects(read('wide.txt', Buffer.from([0xff, 0xfe, 0, 0, 0x50, 0, 0, 0])), { reason: 'broken' });
 });
 
+test('RTF text is read with its accents, quotes and braces', async () => {
+  const read = async (words) => { fs.writeFileSync(path.join(folder, 'odd.rtf'), `{\\rtf1${words}}`); return (await readDocument(path.join(folder, 'odd.rtf'))).text; };
+  assert.equal(await read("\\ansi\\uc1 Andr\\u233\\'e9 Lef\\u232?vre"), 'André Lefèvre');
+  assert.equal(await read('\\ansi {\\uc0 \\u201lodie} O\\rquote Brien'), 'Élodie O’Brien');
+  assert.equal(await read("\\ansicpg1251 \\'cf\\'e5\\'f2\\'f0"), 'Петр');
+  assert.equal(await read('\\ansi a \\} Priya \\{ b\\~c\\_d\\-e'), 'a } Priya { b c-de');
+});
+
 test('what cannot be read with certainty is refused', async () => {
   assert.equal(await refusal('a.png', 'x'), 'type');
   assert.equal(await refusal('a.zip', zip({ 'names.txt': 'Quillon' })), 'type');
