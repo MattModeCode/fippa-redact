@@ -100,6 +100,16 @@ test('RTF text is read with its accents, quotes and braces', async () => {
   assert.equal(await read('\\ansi a \\} Priya \\{ b\\~c\\_d\\-e'), 'a } Priya { b c-de');
 });
 
+test('deleted text and the writer of a note stay out of OpenDocument text, and Word keeps its fixed hyphens', async () => {
+  const words = 'This sentence is only here so that the document has enough text.';
+  const { text, about } = await read('notes.odt', zip({ 'content.xml': `<office:body><office:text><text:tracked-changes><text:deletion><text:p>Old Name</text:p></text:deletion></text:tracked-changes><text:p>${words}<office:annotation><dc:creator>Priya Patel</dc:creator><dc:date>2026</dc:date><text:p>A note</text:p></office:annotation> More.</text:p></office:text></office:body>` }));
+  assert.doesNotMatch(text, /Old Name/);
+  assert.match(about, /Old Name/);
+  assert.match(text, /text\.\nPriya Patel\n2026\nA note\n/);
+  const word = await read('hyphen.docx', zip({ 'word/document.xml': `<w:document><w:body>${FILLER}<w:p><w:r><w:t>Ada Fen</w:t><w:noBreakHyphen/><w:t>Wick</w:t></w:r></w:p></w:body></w:document>` }));
+  assert.match(word.text, /Ada Fen-Wick/);
+});
+
 test('what cannot be read with certainty is refused', async () => {
   assert.equal(await refusal('a.png', 'x'), 'type');
   assert.equal(await refusal('a.zip', zip({ 'names.txt': 'Quillon' })), 'type');
