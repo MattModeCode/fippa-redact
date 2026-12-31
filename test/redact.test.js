@@ -162,6 +162,11 @@ test('an escaped line break or letter in JSON or source code does not hide a nam
   for (const text of ['"$\\\\nu$ is the viscosity"', '"say \\"hi\\""', '"\\u0022 \\u005c \\ud83d\\ude00"']) assert.equal(code(text), text);
 });
 
+test('people on lines of their own are different people', () => {
+  assert.equal(hide('Priya Patel\nRohan Gupta\nSiobhan Murphy'), '[Person 1]\n[Person 2]\n[Person 3]');
+  assert.equal(hide('This was written by Priya\nPatel in March.'), 'This was written by [Person 1] in March.');
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
