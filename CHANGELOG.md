@@ -12,3 +12,4 @@
 - An email address or username such as `priya@...` no longer makes the name Priya look like an ordinary word, which left it in the copy.
 - A first name after "Dear", "with" or "Thanks," gets the label of the person the document already named.
 - A full name written without capitals (`priya patel`) is hidden. A last name with an initial (`P. Patel`) is listed for review, because it may be the author of a book.
+- Names in Cyrillic, Greek and Chinese are found, also from a class list. A few words in another script, such as Arabic, are listed for review.
