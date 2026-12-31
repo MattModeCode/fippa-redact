@@ -70,6 +70,16 @@ A detail that one file gives away is hidden in all of them: a birth date caught 
 > [!NOTE]
 > The hash keeps labels stable. Someone who can read your user folder could test guesses against it, but could also read the originals.
 
+### Review
+
+Some first names are also words, and a last name may belong to someone else. When the tool cannot tell, it leaves the word and lists it for you.
+
+```sh
+fippa-redact review "For review"
+```
+
+Like `show`, it only prints to your own terminal. Add a name to the class list to hide it next time, or a word to the `--keep` file.
+
 ### Class lists
 
 Supply a CSV or Excel file with headings such as `Last Name, First Name, Email`, or a text file with one name per line. In a test with about 1,300 names, the rules found roughly nine in ten without a list and all but one with a list. A list also catches first names used alone. Everyday words such as Will, Mark and Grace can still pass through. To preserve a word that gets flagged incorrectly, put it in a file and pass that file with `--keep`.

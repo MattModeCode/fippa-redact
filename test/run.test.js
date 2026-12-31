@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
-const { redactFiles, whatWasHidden, createPool } = require('../lib/index.js');
+const { redactFiles, whatWasHidden, whatIsUnsure, createPool } = require('../lib/index.js');
 const { zip, pdf } = require('./documents.js');
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fippa-run-'));
@@ -91,6 +91,18 @@ test('what one file gives away is hidden in all of them, and staff stay in all o
   assert.equal(read('0.txt'), '[Person 1], [Student number 1]');
 });
 
+test('words that stay although they may be a name are kept for review', async () => {
+  const folder = path.join(home, 'unsure');
+  fs.mkdirSync(folder);
+  fs.writeFileSync(path.join(folder, 'a.txt'), 'I asked Grace about it. Mark the page in May. Will power is needed.');
+  fs.writeFileSync(path.join(folder, 'b.txt'), 'Oluwaseun Adeyemi left.');
+  fs.writeFileSync(path.join(folder, 'c.txt'), 'the Adeyemi group met');
+  const { output, unsure } = await redactFiles({ inputs: [folder], data });
+  assert.equal(unsure, 2);
+  assert.deepEqual((await whatIsUnsure(output, { data })).map(({ word }) => word).sort(), ['Adeyemi', 'Grace']);
+  assert.match((await whatIsUnsure(output, { data })).find(({ word }) => word === 'Grace').around, /^I asked Grace about/);
+});
+
 test('a folder with other things in it is not written into, nor one that is being checked', async () => {
   const other = path.join(home, 'other');
   fs.mkdirSync(other);
@@ -140,6 +152,7 @@ test('the command never prints anything personal unless a person asks in a termi
   assert.doesNotMatch(done.stdout + done.stderr, GONE);
   assert.match(fs.readFileSync(path.join(`${course} (redacted)`, 'notes.md'), 'utf8'), /^\[Student 1\] was late/);
   const shown = run('show', `${course} (redacted)`);
+  assert.equal(run('review', `${course} (redacted)`).status, 1);
   assert.equal(shown.status, 1);
   assert.doesNotMatch(shown.stdout + shown.stderr, GONE);
   assert.equal(run('--version').stdout.trim(), require('../package.json').version);

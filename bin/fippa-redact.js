@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { version } = require('../package.json');
-const { redactFiles, whatWasHidden, defaultOutput } = require('../lib/run.js');
+const { redactFiles, whatWasHidden, whatIsUnsure, defaultOutput } = require('../lib/run.js');
 const { createPool } = require('../lib/pool.js');
 const { peopleIn } = require('../lib/people.js');
 const { categoriesFor, TIERS } = require('../lib/redact.js');
@@ -14,6 +14,7 @@ const HELP = `Hides names, student numbers and other personal details in documen
 
   fippa-redact <files or folders>     write redacted copies, ready to share with an AI assistant
   fippa-redact show <folder>          list what was hidden in the copies in that folder
+  fippa-redact review <folder>        list words that stayed although they may be a name
 
 Options
   -o, --output <folder>   where the copies go (default: beside the original, as "<folder> (redacted)")
@@ -37,7 +38,7 @@ const KINDS = { Student: 'person', Person: 'person', 'Student number': 'student 
 const plural = (word) => (word === 'person' ? 'people' : /s$/.test(word) ? `${word}es` : `${word}s`);
 const WHY = { type: 'type not read', scan: 'no text, probably a scan', locked: 'needs a password', large: 'too large', broken: 'damaged, or not what the name says' };
 
-function summary({ output, copied, refused, hidden, ms }) {
+function summary({ output, copied, unsure, refused, hidden, ms }) {
   const total = {};
   for (const [type, number] of Object.entries(hidden)) total[KINDS[type]] = (total[KINDS[type]] || 0) + number;
   const lines = [`Checked ${count(copied, 'document')} in ${ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`}.`];
@@ -48,6 +49,7 @@ function summary({ output, copied, refused, hidden, ms }) {
     for (const { file, reason } of refused) { const key = `${path.extname(file).toLowerCase() || 'no extension'}, ${WHY[reason] || WHY.broken}`; reasons.set(key, (reasons.get(key) || 0) + 1); }
     lines.push(`Not copied, because they could not be checked: ${count(refused.length, 'file')}`, ...[...reasons].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, number]) => `  ${number} ${key}`));
   }
+  if (unsure) lines.push(`Not sure about ${count(unsure, 'word')}, which stayed: fippa-redact review "${path.relative('.', output) || output}"`);
   if (copied) lines.push(`To see what was hidden: fippa-redact show "${path.relative('.', output) || output}"`);
   return lines.join('\n');
 }
@@ -64,10 +66,12 @@ async function main() {
   });
   if (values.version) return version;
   if (values.help || !positionals.length) return HELP;
-  if (positionals[0] === 'show' && positionals.length <= 2 && !fs.existsSync('show')) {
+  const [command, folder = '.'] = positionals;
+  if (['show', 'review'].includes(command) && positionals.length <= 2 && !fs.existsSync(command)) {
     // An assistant that runs commands reads their output, so the hidden details go to a person's screen only.
-    if (!process.stdout.isTTY || !process.stdin.isTTY) throw new Error('show prints personal details, so it only runs in a terminal window that you opened yourself.');
-    const documents = await whatWasHidden(positionals[1] || '.');
+    if (!process.stdout.isTTY || !process.stdin.isTTY) throw new Error(`${command} prints personal details, so it only runs in a terminal window that you opened yourself.`);
+    if (command === 'review') return (await whatIsUnsure(folder)).map(({ word, around, sources }) => `${word}  (${count(sources.length, 'file')}, first in ${sources[0]})\n  ... ${around} ...`).join('\n\n') || 'Nothing to look at.';
+    const documents = await whatWasHidden(folder);
     return documents.map(({ source, labels }) => `${source}\n${labels.map(({ label, value }) => `  ${label.padEnd(22)} ${value}`).join('\n')}`).join('\n\n') || 'Nothing was hidden.';
   }
   const listed = (text = '') => text.split(',').map((one) => one.trim().toLowerCase()).filter(Boolean);
