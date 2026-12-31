@@ -40,7 +40,7 @@ const KINDS = { Student: 'person', Person: 'person', 'Student number': 'student 
 const plural = (word) => (word === 'person' ? 'people' : /s$/.test(word) ? `${word}es` : `${word}s`);
 const WHY = { type: 'type not read', scan: 'no text, probably a scan', locked: 'needs a password', large: 'too large', broken: 'damaged, or not what the name says', closed: 'no permission to open it', gone: 'moved or deleted during the run' };
 
-function summary({ output, copied, unsure, converted, refused, hidden, ms }) {
+function summary({ output, copied, partial, unsure, converted, refused, hidden, ms }) {
   const total = {};
   for (const [type, number] of Object.entries(hidden)) total[KINDS[type]] = (total[KINDS[type]] || 0) + number;
   const lines = [`Checked ${count(copied, 'document')} in ${ms < 950 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`}.`];
@@ -51,6 +51,7 @@ function summary({ output, copied, unsure, converted, refused, hidden, ms }) {
     for (const file of converted) { const type = path.extname(file).toLowerCase(); types.set(type, (types.get(type) || 0) + 1); }
     lines.push(`Copied as Markdown, because they cannot be given back safely in their own type: ${[...types].map(([type, number]) => `${number} ${type}`).join(', ')}`);
   }
+  if (partial.length) lines.push(`Copied without the parts that could not be read, such as scanned pages and attached files: ${count(partial.length, 'document')}`);
   if (refused.length) {
     const reasons = new Map();
     for (const { file, reason } of refused) { const key = `${path.extname(file).toLowerCase() || 'no extension'}, ${WHY[reason] || WHY.broken}`; reasons.set(key, (reasons.get(key) || 0) + 1); }
