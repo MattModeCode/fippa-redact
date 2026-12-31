@@ -1,3 +1,8 @@
+- Output defaults to `Redacted` or a numbered folder. Reruns check ownership and contents, stage and verify copies privately, and recover interrupted publication. Use a fresh destination for older runs.
+- New run records are encrypted and authenticated with a local key. Review masks nearby matches and checks the original before using saved positions. Counts include hidden details in paths.
+- JSON strings and notebook cells are checked as decoded text. Notebook copies omit rich outputs, attachments and metadata. Labels can change the types of JSON values.
+- Protect multiline table cells, explicit login details, private form answers and ambiguous student identities. Check Office attributes, discard spreadsheet formulas, and refuse damaged containers and detected PDF overlays.
+- Repeated category options combine. Other duplicate options fail. Use `--strict` to return a nonzero status for refusals or partial copies.
 - Names after a line break inside a JSON file, a notebook or source code (`\nPriya Patel`) are hidden, and so are names with letters written as `\u00e9`. An email address there no longer leaves the file broken.
 - A private cell or field, such as medical notes or an address, is hidden whole when part of it is a phone number or an email address. Before, the rest of it stayed.
 - Choose how much is hidden: `--tier 1`, `2` (the default) or `3`, and `--hide` or `--leave` for single things such as `grades` or `first-names`.

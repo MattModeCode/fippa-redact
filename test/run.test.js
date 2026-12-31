@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
-const { redactFiles, whatWasHidden, whatIsUnsure, createPool } = require('../lib/index.js');
+const { redactFiles, whatWasHidden, whatIsUnsure, createPool, defaultOutput } = require('../lib/index.js');
 const { zip, pdf } = require('./documents.js');
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fippa-run-'));
@@ -46,24 +46,26 @@ test('every document gets a copy with nothing personal in its text or its name, 
 });
 
 test('the record keeps where things were, not what they were, and the originals give them back', async () => {
-  const [record] = fs.readdirSync(data).map((name) => JSON.parse(fs.readFileSync(path.join(data, name), 'utf8')));
-  assert.doesNotMatch(JSON.stringify(record.documents.map(({ found }) => found)), GONE);
-  const shown = await whatWasHidden(`${course} (redacted)`, { data });
+  const [record] = fs.readdirSync(data).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(fs.readFileSync(path.join(data, name), 'utf8')));
+  assert.doesNotMatch(JSON.stringify(record), GONE);
+  const shown = await whatWasHidden(defaultOutput([course], data), { data });
   const values = new Map(shown.flatMap(({ labels }) => labels.map(({ label, value }) => [label, value])));
   assert.equal(values.get('[Student number 1]'), '400123456');
   assert.equal(values.get('[Email 1]'), 'p@x.example');
 });
 
 test('a second run gives the same labels and removes copies of files that are gone, and nothing else', async () => {
-  const output = `${course} (redacted)`;
+  const output = defaultOutput([course], data);
   const before = hashes(output);
   await redactFiles({ inputs: [course], data });
   assert.equal(hashes(output), before);
   fs.writeFileSync(path.join(output, 'my notes.txt'), 'mine');
   fs.rmSync(path.join(course, 'Gupta_Rohan_1.txt'));
+  await assert.rejects(redactFiles({ inputs: [course], data }), /changed/);
+  assert.equal(fs.readFileSync(path.join(output, 'my notes.txt'), 'utf8'), 'mine');
+  fs.unlinkSync(path.join(output, 'my notes.txt'));
   await redactFiles({ inputs: [course], data });
-  assert.equal(listOf(output).length, 5);
-  assert.ok(fs.existsSync(path.join(output, 'my notes.txt')));
+  assert.equal(listOf(output).length, 4);
 });
 
 test('what one file gives away is hidden in all of them, and staff stay in all of them', async () => {
@@ -85,7 +87,7 @@ test('what one file gives away is hidden in all of them, and staff stay in all o
   await redactFiles({ inputs: [folder], data });
   assert.equal(read('a.txt'), before);
   assert.equal(read('0.txt'), '[Person 2], [Student number 2]');
-  for (const name of fs.readdirSync(data)) assert.doesNotMatch(JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(data, name), 'utf8')), inputs: [], documents: [], output: '' }), /hunter22x|001234567|Priya/);
+  for (const name of fs.readdirSync(data)) assert.doesNotMatch(fs.readFileSync(path.join(data, name), 'utf8'), /hunter22x|001234567|Priya/);
   fs.rmSync(output, { recursive: true });
   await redactFiles({ inputs: [folder], data });
   assert.equal(read('0.txt'), '[Person 1], [Student number 1]');
@@ -114,7 +116,7 @@ test('Markdown copies hide the same things, and text files keep their type', asy
   assert.deepEqual(listOf(output), ['a.docx.md', 'b.csv']);
   assert.equal(fs.readFileSync(path.join(output, 'a.docx.md'), 'utf8'), '# [Person 1]\n\nLab 2 in March\n\n| Student | Gender | Section |\n| --- | --- | --- |\n| [Person 2] | [Private detail 1] | T04 |\n\nThanks,\n[Person 3]');
   assert.equal((await whatWasHidden(output, { data }))[0].labels.find(({ label }) => label === '[Person 2]').value, 'Stone Bridge');
-  await assert.rejects(redactFiles({ inputs: [folder], data, format: 'pdf' }), /no format called "pdf"/);
+  await assert.rejects(redactFiles({ inputs: [folder], data, format: 'pdf' }), /Use markdown/);
 });
 
 test('a file or folder that cannot be opened, or has a very long name, does not stop the others', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async () => {
@@ -131,7 +133,7 @@ test('a file or folder that cannot be opened, or has a very long name, does not 
     const said = run(input);
     assert.match(said, /Checked 2 documents[\s\S]*2 files[\s\S]*no permission to open it/);
     assert.doesNotMatch(said, GONE);
-    assert.deepEqual(listOf(`${input} (redacted)`).map((name) => name.length), [8, 240]);
+    assert.deepEqual(listOf(defaultOutput([input], data)).map((name) => name.length), [8, 240]);
     // An error of the system names the path it is about.
     const file = path.join(home, 'Priya Patel.txt');
     fs.writeFileSync(file, 'x');
@@ -157,8 +159,8 @@ test('a run that cannot save its record leaves the earlier one whole', async () 
   fs.mkdirSync(input);
   fs.writeFileSync(path.join(input, 'a.txt'), 'Priya Patel');
   await redactFiles({ inputs: [input], data: own });
-  const [name] = fs.readdirSync(own);
-  assert.equal(fs.readdirSync(own).length, 1);
+  const [name] = fs.readdirSync(own).filter((n) => n.endsWith('.json'));
+  assert.ok(name);
   const before = fs.readFileSync(path.join(own, name), 'utf8');
   const { writeFileSync } = fs;
   fs.writeFileSync = (file, text, ...rest) => { writeFileSync(file, String(text).slice(0, 20), ...rest); throw new Error('the disk is full'); };
@@ -223,15 +225,15 @@ test('the command never prints anything personal unless a person asks in a termi
   assert.equal(done.status, 0, done.stderr);
   assert.match(done.stdout, /Checked 6 documents[\s\S]*Not copied[\s\S]*2 files/);
   assert.doesNotMatch(done.stdout + done.stderr, GONE);
-  assert.match(fs.readFileSync(path.join(`${course} (redacted)`, 'notes.md'), 'utf8'), /^\[Student 1\] was late/);
-  const shown = run('show', `${course} (redacted)`);
-  assert.equal(run('review', `${course} (redacted)`).status, 1);
+  assert.match(fs.readFileSync(path.join(defaultOutput([course], data), 'notes.md'), 'utf8'), /^\[Student 1\] was late/);
+  const shown = run('show', defaultOutput([course], data));
+  assert.equal(run('review', defaultOutput([course], data)).status, 1);
   assert.equal(shown.status, 1);
   assert.doesNotMatch(shown.stdout + shown.stderr, GONE);
   assert.equal(run('--version').stdout.trim(), require('../package.json').version);
   assert.match(run(path.join(home, 'nothing')).stderr, /There is no file or folder/);
   if (process.platform === 'darwin' || process.platform === 'linux') {
-    const seen = execFileSync('python3', ['-c', 'import pty,sys; pty.spawn(sys.argv[1:])', process.execPath, path.join(__dirname, '..', 'bin', 'fippa-redact.js'), 'show', `${course} (redacted)`], { encoding: 'utf8', env: { ...process.env, FIPPA_REDACT_DATA: data } });
+    const seen = execFileSync('python3', ['-c', 'import pty,sys; pty.spawn(sys.argv[1:])', process.execPath, path.join(__dirname, '..', 'bin', 'fippa-redact.js'), 'show', defaultOutput([course], data)], { encoding: 'utf8', env: { ...process.env, FIPPA_REDACT_DATA: data } });
     assert.match(seen, /\[Student 1\]\s+Stone Bridge/);
   }
 });

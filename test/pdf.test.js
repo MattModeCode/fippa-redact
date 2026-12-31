@@ -77,3 +77,23 @@ test('text that a PDF holds but does not show is not drawn', async () => {
   assert.match(text.text, /everyone sees/);
   assert.doesNotMatch(text.text, /quietly/);
 });
+
+test('covered text is refused even when converting to plain text', async () => {
+  const folder = fs.mkdtempSync(path.join(scratch, 'covered-'));
+  const original = path.join(folder, 'covered.pdf');
+  fs.writeFileSync(original, pdf(['These words are ordinary and there are enough of them to check' +
+    draw('BT /F1 12 Tf 90 510 Td (zzmarker) Tj ET 85 505 80 20 re f') + '400123456']));
+  for (const format of ['text', 'markdown', 'same']) {
+    const result = await redactFiles({ inputs: [original], data: path.join(folder, 'data'), output: path.join(folder, format), format });
+    assert.equal(result.refused[0].reason, 'broken');
+    assert.equal(result.copied, 0);
+  }
+});
+
+test('a row of outlined digits is not passed on as table geometry', async () => {
+  const boxes = Array.from({ length: 9 }, (_, i) => (48 + i * 24) + ' 510 12 34 re S').join(' ');
+  const { result, inside, name } = await copyOf(pdf(['These ordinary words describe a bridge across a stream' + draw(boxes) + '400123456']));
+  assert.equal(name, 'paper.pdf');
+  assert.equal(result.withoutPictures.length, 1);
+  assert.doesNotMatch(inside, /48 510 m/);
+});

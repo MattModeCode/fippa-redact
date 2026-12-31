@@ -14,7 +14,7 @@ const read = (name, bytes, options) => { const file = path.join(folder, name); f
 const refusal = (name, bytes) => read(name, bytes).then(() => 'read', (error) => error.reason);
 const FILLER = '<w:p><w:r><w:t>This sentence is only here so that the document has enough text.</w:t></w:r></w:p>';
 
-test('Word: words cut into pieces join up, a table row is one line, and notes and deleted text are found', async () => {
+test('Word: words cut into pieces join up, a table row is one line, and comments are excluded', async () => {
   const { text, about } = await read('a.docx', zip({
     'word/document.xml': `<w:document><w:body>${FILLER}<w:p w:rsid="1"><w:r><w:t>Quil</w:t></w:r><w:r><w:t xml:space="preserve">lon </w:t></w:r><w:r><w:t>Zarn&#101;cki</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Bird</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Sky</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:del><w:r><w:delText>Old Name</w:delText></w:r></w:del></w:p></w:body></w:document>`,
     'word/comments.xml': '<w:comments><w:comment><w:p><w:r><w:t>A comment</w:t></w:r></w:p></w:comment></w:comments>', 'word/footer1.xml': '<w:ftr><w:p><w:r><w:t>A footer</w:t></w:r></w:p></w:ftr>',
@@ -22,7 +22,8 @@ test('Word: words cut into pieces join up, a table row is one line, and notes an
   }));
   assert.match(text, /\nQuillon Zarnecki\n/);
   assert.match(text, /\nBird\tSky\n/);
-  assert.match(text, /A footer[\s\S]*A comment/);
+  assert.match(text, /A footer/);
+  assert.doesNotMatch(text, /A comment/);
   assert.doesNotMatch(text, /Old Name|Marigold/);
   assert.match(about, /Marigold Fenwick\nOld Name/);
 });
@@ -105,7 +106,8 @@ test('deleted text and the writer of a note stay out of OpenDocument text, and W
   const { text, about } = await read('notes.odt', zip({ 'content.xml': `<office:body><office:text><text:tracked-changes><text:deletion><text:p>Old Name</text:p></text:deletion></text:tracked-changes><text:p>${words}<office:annotation><dc:creator>Priya Patel</dc:creator><dc:date>2026</dc:date><text:p>A note</text:p></office:annotation> More.</text:p></office:text></office:body>` }));
   assert.doesNotMatch(text, /Old Name/);
   assert.match(about, /Old Name/);
-  assert.match(text, /text\.\nPriya Patel\n2026\nA note\n/);
+  assert.doesNotMatch(text, /Priya Patel|2026|A note/);
+  assert.match(text, /More\./);
   const word = await read('hyphen.docx', zip({ 'word/document.xml': `<w:document><w:body>${FILLER}<w:p><w:r><w:t>Ada Fen</w:t><w:noBreakHyphen/><w:t>Wick</w:t></w:r></w:p></w:body></w:document>` }));
   assert.match(word.text, /Ada Fen-Wick/);
 });
@@ -136,4 +138,20 @@ test('as Markdown, headings, lists and tables are kept', async () => {
   assert.equal(slides.text, '## Bridges of the world\n\n- They carry a load\n  - of cars');
   assert.equal((await read('m.html', '<h1>Lab <b>2</b></h1><ul><li>one</li><li>two</li></ul><table><tr><th>Name</th><th>Mark</th></tr><tr><td><p>Sky<br>Bird</p></td><td>8</td></tr></table>', markdown)).text, '# Lab 2\n\n- one\n- two\n\n| Name | Mark |\n| --- | --- |\n| Sky Bird | 8 |');
   assert.match((await read('m.odt', zip({ 'content.xml': '<office:body><text:h text:style-name="x" text:outline-level="2">Method</text:h><text:list><text:list-item><text:p>one short item</text:p></text:list-item></text:list><table:table><table:table-row><table:table-cell><text:p>Name</text:p></table:table-cell><table:table-cell><text:p>Mark of it</text:p></table:table-cell></table:table-row></table:table></office:body>' }), markdown)).text, /^## Method\n\n- one short item\n\n\| Name \| Mark of it \|\n\| --- \| --- \|$/);
+});
+
+test('damaged XML, CRC, missing calculation results, RTF and UTF-16 fail closed', async () => {
+  const word = zip({ 'word/document.xml': FILLER });
+  word[word.indexOf('PK\x01\x02') + 16] ^= 1;
+  for (const [name, bytes] of [
+    ['crc.docx', word], ['bad.docx', zip({ 'word/document.xml': '<w:body>' + FILLER })],
+    ['bad.xlsx', zip({ 'xl/worksheets/sheet1.xml': '<worksheet><row><c><f>1+1</f></c></row></worksheet>' })],
+    ['broken.rtf', '{\\rtf1 not closed'], ['wrong.rtf', 'ordinary prose'], ['bad.txt', Buffer.from([255, 254, 65])],
+  ]) assert.equal(await refusal(name, bytes), 'broken');
+});
+
+test('excessive aggregate ZIP expansion is refused before inflation', async () => {
+  const archive = zip({ 'word/document.xml': FILLER, 'word/header1.xml': FILLER });
+  for (let at = 0; (at = archive.indexOf('PK\x01\x02', at)) >= 0; at += 4) archive.writeUInt32LE(70 * 1024 * 1024, at + 24);
+  assert.equal(await refusal('expanded.docx', archive), 'large');
 });
