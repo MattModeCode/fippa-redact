@@ -116,6 +116,16 @@ test('data from other programs is hidden by field', () => {
   assert.equal(hide('{"first_name":"Sky","last_name":"Bird","student_id":77,"email":"s@x.example","title":"Lab 1"}'), '{"first_name":"[Person 1]","last_name":"[Person 2]","student_id":77,"email":"[Email 1]","title":"Lab 1"}');
 });
 
+test('an escaped line break or letter in JSON or source code does not hide a name from the rules', () => {
+  const code = (text) => hide(text, { isCode: true });
+  const out = code(JSON.stringify({ note: 'Lab notes:\nPriya Patel\nRohan Gupta\tlate\npriya.patel@example.com\n400123456' }));
+  assert.equal(out, '{"note":"Lab notes:\\n[Person 1]\\n[Person 2]\\tlate\\n[Email 1]\\n[Student number 1]"}');
+  assert.doesNotThrow(() => JSON.parse(out));
+  assert.equal(code('{"by":"Andr\\u00e9 Lef\\u00e8vre"}'), '{"by":"[Person 1]"}');
+  assert.equal(code('{"address":"12 Oak Hill\\nHamilton"}'), '{"address":"[Address 1]"}');
+  for (const text of ['"$\\\\nu$ is the viscosity"', '"say \\"hi\\""', '"\\u0022 \\u005c \\ud83d\\ude00"']) assert.equal(code(text), text);
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);

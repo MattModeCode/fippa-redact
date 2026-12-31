@@ -1,4 +1,1 @@
-- With a class list, a first name on its own is hidden as well: "I asked Priya". Names that people read as everyday words, such as Will, Mark or Grace, stay, and so does a first name that starts somebody else's full name, such as Isaac Newton.
-- More first names are known, such as William, Eric, Hamza and Pedro.
-- `redact` and `find` take `firstNames: false` to leave first names on their own alone.
-- "Taylor expansions" and "Taylor polynomials" are no longer taken for a person.
+- Names after a line break inside a JSON file, a notebook or source code (`\nPriya Patel`) are hidden, and so are names with letters written as `\u00e9`. An email address there no longer leaves the file broken.
