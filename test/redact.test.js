@@ -214,6 +214,14 @@ test('phone and student numbers are hidden in the ways people space them', () =>
   for (const text of ['data 200 300 4000 and 250 310 4200 1200', 'timestamp 1700000000', '9051234567', '1 905 555 0199 3', '400 500 600']) assert.equal(hide(text), text);
 });
 
+test('an address is hidden without its postal code, and the one of the university stays', () => {
+  assert.equal(hide('I live at 14 Elm Road, Hamilton'), 'I live at [Address 1], Hamilton');
+  assert.equal(hide('Send it to Apt 4, 14 Elm Rd today, or to P.O. Box 123'), 'Send it to [Address 1] today, or to [Address 2]');
+  assert.equal(hide('Postal code: L8P 1A1'), 'Postal code: [Address 1]');
+  assert.equal(hide('Birthday: March 3'), 'Birthday: [Birth date 1]');
+  for (const text of ['1280 Main Street West, Hamilton, ON L8S 4L8', 'a 4 lane road and 20 Newton metres', 'born in Hamilton', 'Step 3 Drive the motor']) assert.equal(hide(text), text);
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
