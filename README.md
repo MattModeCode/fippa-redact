@@ -20,7 +20,7 @@
 + [Person 1] ([Student number 1]) wrote to [Email 1]
 ```
 
-FIPPA Redact writes plain-text copies to a separate folder and leaves the originals untouched. The tool uses no AI or network service. Local rules and word lists assign consistent labels across documents so you can follow the same person through a conversation.
+FIPPA Redact writes Markdown copies to a separate folder and leaves the originals untouched. The tool uses no AI or network service. Local rules and word lists assign consistent labels across documents so you can follow the same person through a conversation.
 
 > [!IMPORTANT]
 > Review the copies before sharing them. Names and identifying context can slip through. Give assistants access only to the redacted folder.
@@ -54,7 +54,7 @@ On macOS and Linux, use `./fippa-redact` from the extracted directory. On Window
 fippa-redact "My course"
 ```
 
-Open `My course (redacted)` to review the text copies. Running the command again updates them. Pass multiple files or folders together and use `-o` to choose an output directory.
+Open `My course (redacted)` to review the copies. Running the command again updates them. Pass multiple files or folders together and use `-o` to choose an output directory.
 
 ```sh
 fippa-redact "My course" --names classlist.csv -o "For review"
@@ -62,6 +62,15 @@ fippa-redact show "For review"
 ```
 
 `show` requires an interactive terminal for both input and output. It refuses redirected input or output. Your user folder keeps where each value stands and a keyed hash of it, never the value itself. The command reads the hidden values from the originals when you ask to see them.
+
+### Format
+
+| `--format` | A Word, PowerPoint, Excel, OpenDocument or web page becomes |
+| --- | --- |
+| `markdown` (default) | `report.docx.md`, with its headings, lists and tables |
+| `text` | `report.docx.txt`, words only |
+
+PDF and RTF files give their text without headings. Files that are text already, such as `.csv`, `.txt` and `.py`, keep their type. Bold and italic are left out, because a name that is half bold would escape the rules.
 
 ### Consistency
 
@@ -119,7 +128,7 @@ fippa-redact "My course" --hide staff
 
 PDF, Word, PowerPoint, Excel, OpenDocument, RTF, web pages, CSV, Markdown, plain text, notebooks and source code.
 
-**Anything it cannot check is not copied**, and it tells you which kinds of files those were: pictures, scans, videos, zip files, old `.doc` files, and documents with a password. The copies are plain text, so pictures inside a document, its author, comments that were deleted and other hidden data are left behind too.
+**Anything it cannot check is not copied**, and it tells you which kinds of files those were: pictures, scans, videos, zip files, old `.doc` files, and documents with a password. The copies are Markdown or plain text, so pictures inside a document, its author, comments that were deleted and other hidden data are left behind too.
 
 ## Limits
 

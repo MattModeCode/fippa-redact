@@ -103,6 +103,20 @@ test('words that stay although they may be a name are kept for review', async ()
   assert.match((await whatIsUnsure(output, { data })).find(({ word }) => word === 'Grace').around, /^I asked Grace about/);
 });
 
+test('Markdown copies hide the same things, and text files keep their type', async () => {
+  const folder = path.join(home, 'formats');
+  fs.mkdirSync(folder);
+  const p = (words, style = '') => `<w:p><w:pPr>${style && `<w:pStyle w:val="${style}"/>`}</w:pPr><w:r><w:t>${words}</w:t></w:r></w:p>`;
+  const row = (...cells) => `<w:tr>${cells.map((words) => `<w:tc>${p(words)}</w:tc>`).join('')}</w:tr>`;
+  fs.writeFileSync(path.join(folder, 'a.docx'), zip({ 'word/document.xml': `<w:document>${p('Siobhan Stone', 'Heading1')}${p('Lab 2 in March')}<w:tbl>${row('Student', 'Gender', 'Section')}${row('Stone Bridge', 'F', 'T04')}</w:tbl>${p('Thanks,')}${p('Oluwaseun')}</w:document>` }));
+  fs.writeFileSync(path.join(folder, 'b.csv'), 'a,b\n1,2\n');
+  const { output } = await redactFiles({ inputs: [folder], data, format: 'markdown' });
+  assert.deepEqual(listOf(output), ['a.docx.md', 'b.csv']);
+  assert.equal(fs.readFileSync(path.join(output, 'a.docx.md'), 'utf8'), '# [Person 1]\n\nLab 2 in March\n\n| Student | Gender | Section |\n| --- | --- | --- |\n| [Person 2] | [Private detail 1] | T04 |\n\nThanks,\n[Person 3]');
+  assert.equal((await whatWasHidden(output, { data }))[0].labels.find(({ label }) => label === '[Person 2]').value, 'Stone Bridge');
+  await assert.rejects(redactFiles({ inputs: [folder], data, format: 'pdf' }), /no format called "pdf"/);
+});
+
 test('a folder with other things in it is not written into, nor one that is being checked', async () => {
   const other = path.join(home, 'other');
   fs.mkdirSync(other);

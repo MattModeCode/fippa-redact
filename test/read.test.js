@@ -93,3 +93,19 @@ test('what cannot be read with certainty is refused', async () => {
   assert.equal(await refusal('locked.docx', Buffer.from('d0cf11e0a1b11ae1', 'hex')), 'locked');
   assert.equal(canRead('x.PDF'), true);
 });
+
+test('as Markdown, headings, lists and tables are kept', async () => {
+  const markdown = { isMarkdown: true };
+  const p = (words, about = '') => `<w:p>${about && `<w:pPr>${about}</w:pPr>`}<w:r><w:t>${words}</w:t></w:r></w:p>`;
+  const cell = (words) => `<w:tc>${p(words, '<w:pStyle w:val="Titel"/>')}</w:tc>`;
+  const word = await read('m.docx', zip({
+    'word/document.xml': `<w:document><w:body>${p('Lab report', '<w:pStyle w:val="Titel"/>')}${p('Method', '<w:pStyle w:val="Kop2"/>')}${p('First', '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>')}${p('Second', '<w:numPr><w:ilvl w:val="1"/><w:numId w:val="1"/></w:numPr>')}<w:tbl><w:tr>${cell('Name')}${cell('A|B')}</w:tr><w:tr w:rsidR="1">${cell('Bird')}<w:tc><w:p/></w:tc></w:tr></w:tbl>${p('The end of it all.')}</w:body></w:document>`,
+    'word/styles.xml': '<w:styles><w:style w:styleId="Titel"><w:name w:val="Title"/></w:style><w:style w:styleId="Kop2"><w:name w:val="heading 2"/></w:style></w:styles>',
+    'word/numbering.xml': '<w:numbering><w:abstractNum w:abstractNumId="7"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl><w:lvl w:ilvl="1"><w:numFmt w:val="bullet"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="7"/></w:num></w:numbering>',
+  }), markdown);
+  assert.equal(word.text, '# Lab report\n\n## Method\n\n1. First\n  - Second\n\n| Name | A\\|B |\n| --- | --- |\n| Bird |  |\n\nThe end of it all.');
+  const slides = await read('m.pptx', zip({ 'ppt/slides/slide1.xml': '<p:sld><p:sp><p:nvPr><p:ph type="title"/></p:nvPr><a:p><a:r><a:t>Bridges of the world</a:t></a:r></a:p></p:sp><p:sp><p:nvPr><p:ph idx="1"/></p:nvPr><a:p><a:r><a:t>They carry a load</a:t></a:r></a:p><a:p><a:pPr lvl="1"/><a:r><a:t>of cars</a:t></a:r></a:p></p:sp></p:sld>' }), markdown);
+  assert.equal(slides.text, '## Bridges of the world\n\n- They carry a load\n  - of cars');
+  assert.equal((await read('m.html', '<h1>Lab <b>2</b></h1><ul><li>one</li><li>two</li></ul><table><tr><th>Name</th><th>Mark</th></tr><tr><td><p>Sky<br>Bird</p></td><td>8</td></tr></table>', markdown)).text, '# Lab 2\n\n- one\n- two\n\n| Name | Mark |\n| --- | --- |\n| Sky Bird | 8 |');
+  assert.match((await read('m.odt', zip({ 'content.xml': '<office:body><text:h text:style-name="x" text:outline-level="2">Method</text:h><text:list><text:list-item><text:p>one short item</text:p></text:list-item></text:list><table:table><table:table-row><table:table-cell><text:p>Name</text:p></table:table-cell><table:table-cell><text:p>Mark of it</text:p></table:table-cell></table:table-row></table:table></office:body>' }), markdown)).text, /^## Method\n\n- one short item\n\n\| Name \| Mark of it \|\n\| --- \| --- \|$/);
+});
