@@ -208,6 +208,12 @@ test('contact details in unusual spellings are hidden, and package versions are 
   for (const text of ['npm install lodash@4.17.21 react@18.2.0', 'Use @param and @media here.', 'meet at noon dot', '@article{key}']) assert.equal(hide(text), text);
 });
 
+test('phone and student numbers are hidden in the ways people space them', () => {
+  assert.equal(hide('905 555 0199, 9055550199 and (905) 555-0199'), '[Phone 1], [Phone 1] and [Phone 1]');
+  assert.equal(hide('400 12 3456, 400.123.456 and stu no 1234567'), '[Student number 1], [Student number 1] and stu no [Student number 2]');
+  for (const text of ['data 200 300 4000 and 250 310 4200 1200', 'timestamp 1700000000', '9051234567', '1 905 555 0199 3', '400 500 600']) assert.equal(hide(text), text);
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
