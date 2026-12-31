@@ -167,6 +167,11 @@ test('people on lines of their own are different people', () => {
   assert.equal(hide('This was written by Priya\nPatel in March.'), 'This was written by [Person 1] in March.');
 });
 
+test('an email address does not make the name in it an ordinary word', () => {
+  assert.equal(hide('Rohan Gupta, priya@x.example. Step two was done by Priya\nand it worked.'), '[Person 1], [Email 1]. Step two was done by [Person 2]\nand it worked.');
+  assert.doesNotMatch(hide('See x.example/priya and @priya. Priya said so.'), /Priya/);
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
