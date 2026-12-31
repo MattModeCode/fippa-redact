@@ -185,6 +185,18 @@ test('a full name without capitals is hidden, and ordinary words are not', () =>
   assert.deepEqual(unsure, ['Patel', 'Gupta']);
 });
 
+test('names in other scripts are hidden', () => {
+  assert.equal(hide('王小明 submitted the lab with 李四光.'), '[Person 1] submitted the lab with [Person 2].');
+  assert.equal(hide('Мария Иванова and Νίκος Παπαδόπουλος came'), '[Person 1] and [Person 2] came');
+  assert.equal(hide('这个方程式 and 方程式'), '这个方程式 and 方程式');
+  const known = { people: buildPeople(peopleIn('Last Name,First Name\n王,小明')), guess: '' };
+  assert.equal(hide('昨天王小明提交了报告', known), '昨天[Student 1]提交了报告');
+  assert.equal(hide('昨天王小明提交了报告', { people: buildPeople(peopleIn('王小明\nPriya Patel')), guess: '' }), '昨天[Student 1]提交了报告');
+  const unsure = [];
+  find('محمد علي submitted it', { lexicon, guess: 'all', onUnsure: (start) => unsure.push(start) });
+  assert.equal(unsure.length, 2);
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);
