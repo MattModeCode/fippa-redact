@@ -5,3 +5,4 @@
 - Names of staff stay, as in FIPPA: people whose role in the class list is Instructor or TA, and anyone called Prof., Dr. or Instructor in a document. `--hide staff` hides them.
 - A detail that one file gives away, such as a birth date or a phone number, is hidden in all of them, also where nothing says what it is.
 - Labels stay the same when files are added later. A keyed hash of each value is kept in your user folder for this, never the value.
+- `fippa-redact review` lists words that stayed although they may be a name, such as Grace, in your own terminal.
