@@ -166,6 +166,16 @@ test('a run that cannot save its record leaves the earlier one whole', async () 
   assert.equal(fs.readFileSync(path.join(own, name), 'utf8'), before);
 });
 
+test('a document of which some pages could not be read is reported', async () => {
+  const input = path.join(home, 'partly');
+  fs.mkdirSync(input);
+  fs.writeFileSync(path.join(input, 'mixed.pdf'), pdf(['A page with enough words on it to be read by the rules', '', '']));
+  fs.writeFileSync(path.join(input, 'whole.pdf'), pdf(['A page with enough words on it to be read by the rules']));
+  const { partial, copied } = await redactFiles({ inputs: [input], data });
+  assert.equal(copied, 2);
+  assert.deepEqual(partial.map((file) => path.basename(file)), ['mixed.pdf']);
+});
+
 test('a folder with other things in it is not written into, nor one that is being checked', async () => {
   const other = path.join(home, 'other');
   fs.mkdirSync(other);

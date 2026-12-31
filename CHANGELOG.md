@@ -22,3 +22,4 @@
 - A folder or file that may not be opened, a file that disappears during a run, and a very long file name no longer stop the whole run. Errors of the system no longer show the path, which can hold a name.
 - Copies written into the folder that is being checked, through a link or with other capitals in the path, are no longer checked and copied again. A file given twice is copied once.
 - The record of a run is replaced in one step. A run cut short, or a full disk, could leave half a record, and then the same folder could not be updated any more.
+- The command says when a copy lacks scanned pages or attached files that could not be read. Before, it did not mention them.
