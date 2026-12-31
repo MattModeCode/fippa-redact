@@ -65,12 +65,15 @@ fippa-redact show "For review"
 
 ### Format
 
-| `--format` | A Word, PowerPoint, Excel, OpenDocument or web page becomes |
+| `--format` | A Word document becomes |
 | --- | --- |
 | `markdown` (default) | `report.docx.md`, with its headings, lists and tables |
 | `text` | `report.docx.txt`, words only |
+| `same` | `report.docx`, a Word, PowerPoint or Excel file again |
 
 PDF and RTF files give their text without headings. Files that are text already, such as `.csv`, `.txt` and `.py`, keep their type. Bold and italic are left out, because a name that is half bold would escape the rules.
+
+With `--format same`, the file is built anew and keeps its text, styles, tables, headers, footers and slide notes. Pictures, charts, diagrams, comments, tracked changes, links, macros, authors and linked files are left out, because they can hold details nobody checked. Each copy is read again before it is kept. PDF, OpenDocument, RTF and web pages, and anything that does not pass that check, become Markdown instead, and the command says so.
 
 ### Consistency
 
