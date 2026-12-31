@@ -61,7 +61,14 @@ fippa-redact "My course" --names classlist.csv -o "For review"
 fippa-redact show "For review"
 ```
 
-`show` requires an interactive terminal for both input and output. It refuses redirected input or output. Only positions are stored in your user folder. The command reads the hidden values from the originals when you ask to see them.
+`show` requires an interactive terminal for both input and output. It refuses redirected input or output. Your user folder keeps where each value stands and a keyed hash of it, never the value itself. The command reads the hidden values from the originals when you ask to see them.
+
+### Consistency
+
+A detail that one file gives away is hidden in all of them: a birth date caught beside "Date of birth:" also goes where it stands alone, and in other ways of writing it. The same value gets the same label everywhere, and keeps it when you add files and run the command again. Delete the folder with the copies to start the labels over.
+
+> [!NOTE]
+> The hash keeps labels stable. Someone who can read your user folder could test guesses against it, but could also read the originals.
 
 ### Class lists
 
@@ -109,6 +116,7 @@ PDF, Word, PowerPoint, Excel, OpenDocument, RTF, web pages, CSV, Markdown, plain
 - No set of rules finds everything. Look through the copies before you share something sensitive.
 - A first name with no last name near it can stay: more than half of them without a class list, and with one those that are everyday words. So can details that identify someone without naming them, such as "the only exchange student in the lab".
 - An assistant that can open any folder on your computer can still open the originals. Give it access to the redacted folder only.
+- The copies are not anonymous. A label still stands for one person, and what is left can point to them. Ontario's privacy commissioner calls this pseudonymization, and such data generally remains personal information.
 - This is a tool, not legal advice, and is not endorsed by any university or by the Province of Ontario.
 
 ## Node.js API

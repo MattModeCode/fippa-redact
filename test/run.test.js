@@ -66,6 +66,31 @@ test('a second run gives the same labels and removes copies of files that are go
   assert.ok(fs.existsSync(path.join(output, 'my notes.txt')));
 });
 
+test('what one file gives away is hidden in all of them, and staff stay in all of them', async () => {
+  const folder = path.join(home, 'spread');
+  fs.mkdirSync(folder);
+  const put = (name, text) => fs.writeFileSync(path.join(folder, name), text);
+  put('a.txt', 'Met on 2004-03-03, 3 March 2004 and 2004-03-05. Use hunter22x; 1.905.555.0199; id=001234567; near 14 Elm Hill Road.\nThe mass is 3.001234567 kg.');
+  put('b.txt', 'Date of birth: March 3, 2004\nPassword: hunter22x\nStudent ID: 001234567\nHome address: 14 Elm Hill Road, Hamilton\nCall (905) 555-0199');
+  put('c.txt', 'Professor Jane Smith'); put('d.txt', 'Jane Smith wrote this.');
+  put('e.csv', 'Student,Age,Gender\nStone Bridge,19,F'); put('Stone Bridge.txt', 'We crossed the stone bridge 19 times. Stone Bridge was there.');
+  const { output } = await redactFiles({ inputs: [folder], data });
+  const read = (name) => fs.readFileSync(path.join(output, name), 'utf8');
+  assert.equal(read('a.txt'), 'Met on [Birth date 1], [Birth date 1] and 2004-03-05. Use [Password 1]; [Phone 1]; id=[Student number 1]; near [Address 1].\nThe mass is 3.001234567 kg.');
+  assert.equal(read('d.txt'), 'Jane Smith wrote this.');
+  assert.equal(read('[Person 1].txt'), 'We crossed the stone bridge 19 times. [Person 1] was there.');
+  // A file that comes first in the folder later on does not shift the labels.
+  put('0.txt', 'Priya Patel, 400123456');
+  const before = read('a.txt');
+  await redactFiles({ inputs: [folder], data });
+  assert.equal(read('a.txt'), before);
+  assert.equal(read('0.txt'), '[Person 2], [Student number 2]');
+  for (const name of fs.readdirSync(data)) assert.doesNotMatch(JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(data, name), 'utf8')), inputs: [], documents: [], output: '' }), /hunter22x|001234567|Priya/);
+  fs.rmSync(output, { recursive: true });
+  await redactFiles({ inputs: [folder], data });
+  assert.equal(read('0.txt'), '[Person 1], [Student number 1]');
+});
+
 test('a folder with other things in it is not written into, nor one that is being checked', async () => {
   const other = path.join(home, 'other');
   fs.mkdirSync(other);

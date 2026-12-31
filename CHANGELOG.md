@@ -3,3 +3,5 @@
 - Choose how much is hidden: `--tier 1`, `2` (the default) or `3`, and `--hide` or `--leave` for single things such as `grades` or `first-names`.
 - The lines of a form ("Gender: F"), ages, and columns for age, income and criminal record are hidden too.
 - Names of staff stay, as in FIPPA: people whose role in the class list is Instructor or TA, and anyone called Prof., Dr. or Instructor in a document. `--hide staff` hides them.
+- A detail that one file gives away, such as a birth date or a phone number, is hidden in all of them, also where nothing says what it is.
+- Labels stay the same when files are added later. A keyed hash of each value is kept in your user folder for this, never the value.
