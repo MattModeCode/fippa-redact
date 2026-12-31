@@ -24,3 +24,4 @@
 - The record of a run is replaced in one step. A run cut short, or a full disk, could leave half a record, and then the same folder could not be updated any more.
 - The command says when a copy lacks scanned pages or attached files that could not be read. Before, it did not mention them.
 - Text deleted with tracked changes no longer appears in the copy of an OpenDocument file, and the writer of a note no longer runs into its words. Word's non-breaking hyphens are kept.
+- Usernames beside "UTORid" and "WatIAM" are hidden, as they were beside "MacID" and "NetID".
