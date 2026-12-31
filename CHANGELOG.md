@@ -20,3 +20,4 @@
 - Letters written as codes (`Andr&eacute;`, `Andr&#233;`, `Andr=C3=A9`) are read as letters, a web page is read in the alphabet it names, and long lines of calendars and contact cards are joined, so the names in them are found.
 - RTF files are read with their accents, quotes and braces in place. Before, `André` could come out as `Andréé`, and an apostrophe or a brace was lost.
 - A folder or file that may not be opened, a file that disappears during a run, and a very long file name no longer stop the whole run. Errors of the system no longer show the path, which can hold a name.
+- Copies written into the folder that is being checked, through a link or with other capitals in the path, are no longer checked and copied again. A file given twice is copied once.
