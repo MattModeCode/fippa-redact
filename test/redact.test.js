@@ -3,7 +3,7 @@
 // Everyone here is invented.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { redact, buildPeople, loadNames, peopleIn, categoriesFor } = require('../lib/index.js');
+const { redact, find, buildPeople, loadNames, peopleIn, categoriesFor } = require('../lib/index.js');
 
 const lexicon = loadNames();
 const CLASS = 'Last Name,First Name,Email,Username\nZarnecki,Quillon,zarneckq@mcmaster.ca,zarneckq\nFenwick-Osei,Marigold,fenwim22@mcmaster.ca,fenwim22\nBrânză,Élodie,branzae@mcmaster.ca,branzae\nPower,Will,powerw@mcmaster.ca,powerw\nRivers,Alex,riversa1@mcmaster.ca,riversa1';
@@ -174,6 +174,15 @@ test('an email address does not make the name in it an ordinary word', () => {
 
 test('a first name after a greeting is the person the document named before', () => {
   assert.equal(hide('Priya Patel wrote it. Dear Priya,\nI worked with Priya.\nThanks,\nPriya'), '[Person 1] wrote it. Dear [Person 1],\nI worked with [Person 1].\nThanks,\n[Person 1]');
+});
+
+test('a full name without capitals is hidden, and ordinary words are not', () => {
+  assert.equal(hide('Written by priya patel and gupta, rohan. Priya left.'), 'Written by [Person 1] and [Person 2]. [Person 1] left.');
+  for (const text of ['we install jupyter and arduino first', 'la maison est petite et rosa', 'a long summer day in june', 'grant will mark the page']) assert.equal(hide(text), text);
+  const unsure = [];
+  const text = 'See P. Patel and Gupta, R. for more.';
+  find(text, { lexicon, guess: 'all', onUnsure: (start, end) => unsure.push(text.slice(start, end)) });
+  assert.deepEqual(unsure, ['Patel', 'Gupta']);
 });
 
 test('a long text without spaces does not slow the rules down', () => {
