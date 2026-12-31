@@ -8,7 +8,6 @@ const os = require('node:os');
 const path = require('node:path');
 const { redactFiles, readDocument } = require('../lib/index.js');
 const { openZip, writeZip } = require('../lib/zip.js');
-const { pdf } = require('./documents.js');
 
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fippa-office-'));
 test.after(() => fs.rmSync(home, { recursive: true, force: true }));
@@ -107,8 +106,8 @@ test('Excel: cells keep their place and look, and numbers stay numbers', async (
 });
 
 test('what cannot be given back safely in its own type becomes Markdown, and is reported', async () => {
-  const paper = await run('paper.pdf', pdf(['Rohan Gupta wrote this report about the bridge in March']));
-  assert.equal(paper.copy, 'paper.pdf.md');
+  const paper = await run('paper.rtf', Buffer.from('{\\rtf1 Rohan Gupta wrote this report about the bridge in March}'));
+  assert.equal(paper.copy, 'paper.rtf.md');
   assert.equal(paper.converted.length, 1);
   // A style named after someone, and a part with text that the reader cannot line up.
   for (const [name, change] of [['style.docx', { 'word/styles.xml': `<w:styles ${W}><w:style><w:name w:val="Priya Patel"/></w:style></w:styles>` }], ['cdata.docx', { 'word/header1.xml': `<w:hdr ${W}><w:p><w:r><w:t><![CDATA[Priya Patel]]></w:t></w:r></w:p></w:hdr>` }]]) {
