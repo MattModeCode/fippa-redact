@@ -91,6 +91,11 @@ test('the columns of a table are hidden by their heading, and it keeps its shape
   assert.equal(hide('Last Name\tFirst Name\tGrade\nZarnecki\tQuillon\t80', { people: listed }), 'Last Name\tFirst Name\tGrade\n[Student 1]\t[Student 1]\t80');
 });
 
+test('a private cell or field is hidden whole, also when a part of it is hidden already', () => {
+  assert.equal(hide('Student,Medical notes,Grade\nSky Bird,"severe asthma, call 905-555-0199 (home)",80'), 'Student,Medical notes,Grade\n[Person 1],"[Private detail 1] [Phone 1] ([Private detail 1])",80');
+  assert.equal(hide('{"address":"14 Elm Hill, call 905-555-0199"}'), '{"address":"[Address 1] [Phone 1]"}');
+});
+
 test('a table of people without headings hides the ones nobody listed', () => {
   const rows = ['Quillon Zarnecki', 'Marigold Fenwick-Osei', 'Will Power', 'Élodie Brânză', 'Alex Rivers'].map((name, i) => `${name}  T0${i} ${i + 10} 9:30 Gym`);
   const out = hide([...rows, 'Stone Bridge Field  T07 88 9:30 Gym', 'Bring a pencil.'].join('\n'), { people: listed, guess: '' });
