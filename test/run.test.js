@@ -141,6 +141,16 @@ test('a file or folder that cannot be opened, or has a very long name, does not 
   } finally { fs.chmodSync(path.join(input, 'Priya Patel'), 0o755); }
 });
 
+test('copies inside a folder reached through a link are not checked as originals', { skip: process.platform === 'win32' }, async () => {
+  const input = path.join(home, 'linked');
+  fs.mkdirSync(input);
+  fs.writeFileSync(path.join(input, 'a.txt'), 'Priya Patel');
+  fs.symlinkSync(input, path.join(home, 'link'));
+  for (let i = 0; i < 2; i += 1) assert.equal((await redactFiles({ inputs: [input], data, output: path.join(home, 'link', 'out') })).copied, 1);
+  await assert.rejects(redactFiles({ inputs: [path.join(input, 'a.txt')], data, output: path.join(home, 'link') }), /already has something/);
+  assert.equal((await redactFiles({ inputs: [input, path.join(input, 'a.txt')], data, output: path.join(home, 'once') })).copied, 1 + 1); // the copy in out/ is a file like any other here
+});
+
 test('a folder with other things in it is not written into, nor one that is being checked', async () => {
   const other = path.join(home, 'other');
   fs.mkdirSync(other);
