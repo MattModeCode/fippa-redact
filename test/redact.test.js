@@ -197,6 +197,10 @@ test('names in other scripts are hidden', () => {
   assert.equal(unsure.length, 2);
 });
 
+test('a name cut in two by any kind of line end is one name', () => {
+  for (const between of ['\u2028', '\u2029', '  \n  ', '\r\n']) assert.equal(hide(`It was Priya${between}Patel.`), 'It was [Person 1].', JSON.stringify(between));
+});
+
 test('a long text without spaces does not slow the rules down', () => {
   const started = performance.now();
   for (const text of ['a'.repeat(300000), 'a.'.repeat(150000), 'é'.repeat(300000), '1 '.repeat(150000), 'Abc '.repeat(75000), '@'.repeat(300000), '"name":'.repeat(40000), 'A, '.repeat(100000), '('.repeat(300000)]) hide(text);

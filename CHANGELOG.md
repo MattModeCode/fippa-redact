@@ -13,3 +13,4 @@
 - A first name after "Dear", "with" or "Thanks," gets the label of the person the document already named.
 - A full name written without capitals (`priya patel`) is hidden. A last name with an initial (`P. Patel`) is listed for review, because it may be the author of a book.
 - Names in Cyrillic, Greek and Chinese are found, also from a class list. A few words in another script, such as Arabic, are listed for review.
+- A name cut in two by an unusual line end, or by spaces around one, is hidden whole.
